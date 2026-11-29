@@ -30,22 +30,26 @@ export interface SolvedacUser {
 }
 
 export class SolvedacOAuthError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-  ) {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string) {
     super(`solved.ac OAuth error ${status}: ${code}`);
     this.name = "SolvedacOAuthError";
+    this.status = status;
+    this.code = code;
   }
 }
 
 export class SolvedacApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string | undefined,
-  ) {
+  readonly status: number;
+  readonly code: string | undefined;
+
+  constructor(status: number, code: string | undefined) {
     super(`solved.ac API error ${status}${code ? `: ${code}` : ""}`);
     this.name = "SolvedacApiError";
+    this.status = status;
+    this.code = code;
   }
 }
 
