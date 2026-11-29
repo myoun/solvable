@@ -17,6 +17,8 @@ import { Page } from "../layout/Page/Page";
 import { Button } from "../ui/Button/Button";
 import styles from "./ExploreScreen.module.css";
 import { QueryInput } from "./QueryInput";
+import { SaveSearchButton } from "./SaveSearchButton";
+import { SavedSearchList } from "./SavedSearchList";
 
 const SORTS: [ProblemSearch["sort"], string][] = [
   ["id", "번호"],
@@ -44,6 +46,7 @@ export function ExploreScreen({ search }: { search: ProblemSearch | null }) {
           initialQuery={base.q}
           onSubmit={(q) => go({ ...base, q, page: 1 })}
         />
+        {search && <SaveSearchButton search={search} />}
       </div>
       <div className={styles.controls}>
         <label className={styles.sort}>
@@ -76,7 +79,11 @@ export function ExploreScreen({ search }: { search: ProblemSearch | null }) {
         </button>
         <TagToggle />
       </div>
-      {search ? <Results search={search} onPage={(page) => go({ ...search, page })} /> : null}
+      {search ? (
+        <Results search={search} onPage={(page) => go({ ...search, page })} />
+      ) : (
+        <SavedSearchList />
+      )}
     </Page>
   );
 }

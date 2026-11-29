@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useExplorePrefs } from "../../../stores/explore";
 import { AccountMenu } from "../AccountMenu/AccountMenu";
 import { NAV_ITEMS } from "../nav";
+import { SavedSearchNav } from "../SavedSearchNav/SavedSearchNav";
 import styles from "./AppShell.module.css";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -18,10 +19,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           <ul className={styles.navList}>
             {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
               <li key={to}>
-                <Link to={to} search={searchFor(to)} className={styles.navItem}>
+                <Link
+                  to={to}
+                  search={searchFor(to)}
+                  activeOptions={{ includeSearch: false }}
+                  className={styles.navItem}
+                >
                   <Icon aria-hidden />
                   {label}
                 </Link>
+                {to === "/explore" && <SavedSearchNav />}
               </li>
             ))}
           </ul>
@@ -30,7 +37,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className={styles.main}>{children}</main>
       <nav aria-label="주 메뉴" className={styles.tabBar}>
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <Link key={to} to={to} search={searchFor(to)} className={styles.tab}>
+          <Link
+            key={to}
+            to={to}
+            search={searchFor(to)}
+            activeOptions={{ includeSearch: false }}
+            className={styles.tab}
+          >
             <Icon aria-hidden />
             {label}
           </Link>
