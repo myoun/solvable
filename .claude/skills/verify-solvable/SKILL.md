@@ -18,6 +18,7 @@ node tools/verify/cli.mjs launch --id <run>
 - Pick a short, unique `<run>` per task (for example `setup-copy`). Concurrent agents must use different ids.
 - Prints one JSON line: `{"ready":true,"webOrigin":"http://localhost:<port>","evidenceDir":...,"envPlaceholders":[...]}`.
 - Ready means usable, not just listening. Launch waits for API health, then for `GET <webOrigin>/api/session` to answer `401 {"setupRequired":true}` through the Vite proxy (migrations applied, empty database), then for Chrome's DevTools endpoint. It returns in about two seconds.
+- The run's API talks to solved.ac through `tools/verify/relay.mjs` (`SOLVEDAC_API_ORIGIN`), which drops `fixture-` tokens so solved.ac answers with real public data. Search results and problem pages therefore show real problems; solve status stays empty, as it does for every app today.
 - Secrets come from the repository-root `.env`. Any of `SOLVABLE_SECRET`, `SOLVEDAC_CLIENT_ID`, `SOLVEDAC_CLIENT_SECRET` missing there is filled with a placeholder and listed in `envPlaceholders`. Everything works with placeholders except reaching solved.ac (see the solved.ac feature).
 - `SOLVEDAC_REDIRECT_URI` is set to this run's own callback, which solved.ac does not have registered. A real consent cannot complete in a verification run.
 - On failure it prints the log directory. Read `api.log`, `web.log`, `chrome.log` there, then run cleanup.

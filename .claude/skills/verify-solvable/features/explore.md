@@ -33,14 +33,14 @@ Preconditions:
 - **Complete with Enter.** Fill `#greed`, wait for `그리디`, then `V browser press Enter --id <run>`. The URL stays `/explore` (Enter picked the completion).
 - **Search with Enter.** Fill `#dp`, wait for `다이나믹 프로그래밍`, then `V browser press Enter --id <run>`. The printed URL has `q=%23dp&sort=id&direction=asc&page=1`.
 - **Other completions.** `*g` shows `골드 전체`; `@myoun` shows `myoun`; `source:dan` shows `단국대학교`. These hit solved.ac's public API with the app's credentials.
-- **Unlinked.** The search above uses the fixture token, which solved.ac rejects. Expect `solved.ac 연결이 끊겼습니다`, then `V db "select count(*) as links from solvedac_links" --id <run>` is `0`. `V browser click --role button --name "다시 연결" --id <run>` lands on `/onboarding`.
+- **Unlinked.** Run `V fixture solvedac-link --revoked --id <run>` first; then a search is rejected. Expect `solved.ac 연결이 끊겼습니다`, then `V db "select count(*) as links from solvedac_links" --id <run>` is `0`. `V browser click --role button --name "다시 연결" --id <run>` lands on `/onboarding`.
 - **Save.** After a search, wait for its result, re-run the fixture, then `V browser click --role button --name "저장" --id <run>`, `V browser fill --label "이름" --value "골드 DP" --id <run>`, `V browser press Enter --id <run>`. `V db "select version, value from user_settings" --id <run>` shows version 1 with the search.
 - **Rename and delete.** `V browser hover --role link --name "골드 DP" --id <run>`, click `골드 DP 메뉴`, choose `이름 바꾸기`, fill the textbox `골드 DP 이름`, press Enter; the version goes up and the name changes. Escape instead leaves it unchanged. `삭제` empties the list.
 - **Proof.** Screenshot the filter list, a value completion list, and the unlinked state; add a 375x720 screenshot.
 
 ## Gotchas
 
-- `explore-results` and `explore-diagnostics` need a real token and are not verifiable in a run: the fixture's token is rejected (`INVALID_TOKEN`), which is exactly the revoked-grant path. Ask the developer to check them on their own instance.
-- A search in a run deletes the fixture link. Re-run `V fixture solvedac-link --id <run>` before driving anything else in the app.
+- Results and diagnostics are real solved.ac data through the relay; only solve status is missing.
+- Only a `--revoked` fixture is deleted by a search; re-run the plain fixture afterwards.
 - The tag list loads on first use. Wait for a completion with `expect-text` before pressing Enter, or Enter may pick a completion that appeared late.
 - Tag, tier, handle, and source completions need the network; the first two then work from cache.

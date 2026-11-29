@@ -29,6 +29,8 @@ const bindings: AppEnv["Bindings"] = {
   solvedac: createSolvedacClient({
     clientId: env.solvedacClientId,
     clientSecret: env.solvedacClientSecret,
+    // Verification runs point this at a relay; production leaves it unset.
+    apiOrigin: process.env.SOLVEDAC_API_ORIGIN || undefined,
   }),
   solvedacRedirectUri: env.solvedacRedirectUri,
   cache: new TtlCache(),

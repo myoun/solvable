@@ -4,13 +4,13 @@ import type { paths } from "./schema.gen";
 
 export const SOLVEDAC_ORIGIN = "https://solved.ac";
 const AUTHORIZE_URL = `${SOLVEDAC_ORIGIN}/oauth/authorize`;
-const TOKEN_URL = `${SOLVEDAC_ORIGIN}/api/v4/oauth/token`;
-const REVOKE_URL = `${SOLVEDAC_ORIGIN}/api/v4/oauth/revoke`;
 const REFRESH_TOKEN_TTL_MS = 90 * 24 * 60 * 60 * 1000;
 
 export type Fetch = (request: Request) => Promise<Response>;
 
 export interface SolvedacConfig {
+  /** Where API calls go; defaults to solved.ac. The authorize page always stays on solved.ac. */
+  apiOrigin?: string;
   clientId: string;
   clientSecret: string;
   fetch?: Fetch;
@@ -99,10 +99,11 @@ function apiErrorCode(json: unknown): string | undefined {
 }
 
 export function createSolvedacClient(config: SolvedacConfig) {
+  const apiOrigin = config.apiOrigin ?? SOLVEDAC_ORIGIN;
   const fetchImpl: Fetch = config.fetch ?? ((request) => fetch(request));
   const appHeaders = { "x-client-id": config.clientId, "x-client-secret": config.clientSecret };
   const api = createClient<paths>({
-    baseUrl: SOLVEDAC_ORIGIN,
+    baseUrl: apiOrigin,
     fetch: fetchImpl,
     headers: appHeaders,
   });
@@ -124,7 +125,7 @@ export function createSolvedacClient(config: SolvedacConfig) {
   }
 
   async function requestTokens(form: Record<string, string>): Promise<TokenSet> {
-    const { json } = await postForm(TOKEN_URL, form);
+    const { json } = await postForm(`${apiOrigin}/api/v4/oauth/token`, form);
     return parseTokenSet(json, Date.now());
   }
 
@@ -168,7 +169,7 @@ export function createSolvedacClient(config: SolvedacConfig) {
     },
 
     async revoke(token: string): Promise<void> {
-      await postForm(REVOKE_URL, { token });
+      await postForm(`${apiOrigin}/api/v4/oauth/revoke`, { token });
     },
 
     async me(accessToken: string): Promise<SolvedacUser> {

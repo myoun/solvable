@@ -205,3 +205,25 @@ describe("me", () => {
     await expect(client.me("at-1")).rejects.toBeInstanceOf(SolvedacResponseError);
   });
 });
+
+describe("apiOrigin", () => {
+  test("sends API calls to the given origin but keeps authorize on solved.ac", async () => {
+    const requests: Request[] = [];
+    const client = createSolvedacClient({
+      clientId: "cid",
+      clientSecret: "csecret",
+      apiOrigin: "http://127.0.0.1:9999",
+      fetch: async (r) => {
+        requests.push(r);
+        return json({ id: 1, handle: "h" });
+      },
+    });
+
+    await client.me("at");
+
+    expect(requests[0]!.url).toBe("http://127.0.0.1:9999/api/v4/me");
+    expect(
+      client.authorizeUrl({ redirectUri: "x", scopes: [], state: "s", codeChallenge: "c" }),
+    ).toStartWith("https://solved.ac/oauth/authorize?");
+  });
+});

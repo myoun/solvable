@@ -22,12 +22,13 @@ Preconditions:
 
 - Owner created through [Password setup](./setup-password.md), then `V fixture solvedac-link --id <run>`.
 
-- **Unlinked state.** Run `V browser goto problems/1000 --id <run>`. The fixture token is rejected, so expect `solved.ac 연결이 끊겼습니다` and a `다시 연결` button that lands on `/onboarding`.
+- **Facts.** Run `V browser goto problems/1520 --id <run>` and expect `지역본선 2006 고등부` and a `Baekjoon Online Judge에서 열기` link.
+- **Unlinked state.** Run `V fixture solvedac-link --revoked --id <run>`, then `V browser goto problems/1000 --id <run>`. Expect `solved.ac 연결이 끊겼습니다` and a `다시 연결` button that lands on `/onboarding`.
 - **Back.** With a last search stored (see [Explore](./explore.md)), the `탐색` link in the title bar opens `/explore?q=…`.
 - **Missing.** Re-run the fixture, then `V browser goto problems/abc --id <run>` and `V browser goto nowhere --id <run>`; both show `이 주소에 해당하는 페이지가 없습니다` inside the app shell.
 
 ## Gotchas
 
-- `problem-facts`, `problem-links`, and `problem-tags` need a real solved.ac token; a run only reaches the unlinked state. Ask the developer to check them on their own instance (for example `/problems/1520`, which has a contest source).
-- Opening the page with the fixture token deletes the fixture link, like a search does.
+- Facts come from real solved.ac data through the relay; solve status stays empty in runs.
+- Only a `--revoked` fixture is deleted by opening the page.
 - The sidebar also has a `탐색` link; both lead to the last search, so either proves `problem-back`.

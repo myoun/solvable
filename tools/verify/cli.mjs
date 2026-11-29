@@ -140,7 +140,12 @@ async function launch({ id }) {
   const chrome = CHROME_CANDIDATES.find((p) => existsSync(p));
   if (!chrome) fail("no Chrome or Edge found; set SOLVABLE_VERIFY_CHROME");
 
-  const [apiPort, webPort, cdpPort] = [await freePort(), await freePort(), await freePort()];
+  const [apiPort, webPort, cdpPort, relayPort] = [
+    await freePort(),
+    await freePort(),
+    await freePort(),
+    await freePort(),
+  ];
   const dotEnv = await readDotEnv();
   const placeholders = Object.keys(ENV_PLACEHOLDERS).filter((k) => !dotEnv[k] && !process.env[k]);
   const webOrigin = `http://localhost:${webPort}`;
@@ -159,6 +164,16 @@ async function launch({ id }) {
     pids: {},
   };
 
+  state.relayPort = relayPort;
+  state.pids.relay = startProcess(
+    process.execPath,
+    [join(ROOT, "tools/verify/relay.mjs"), String(relayPort)],
+    {
+      cwd: runDir,
+      env: {},
+      log: join(runDir, "relay.log"),
+    },
+  );
   state.pids.api = startProcess("bun", ["--env-file=../../.env", "src/index.ts"], {
     cwd: join(ROOT, "apps/api"),
     env: {
@@ -166,6 +181,7 @@ async function launch({ id }) {
       PORT: String(apiPort),
       SOLVABLE_DB_PATH: state.dbPath,
       SOLVEDAC_REDIRECT_URI: `${webOrigin}/api/solvedac/callback`,
+      SOLVEDAC_API_ORIGIN: `http://127.0.0.1:${relayPort}`,
     },
     log: join(runDir, "api.log"),
   });
@@ -238,6 +254,7 @@ async function doctor({ id }) {
     ["api", state.apiPort],
     ["web", state.webPort],
     ["chrome", state.cdpPort],
+    ["relay", state.relayPort],
   ]) {
     const owners = listeningPids(port);
     const ours = name === "chrome" ? owners.length > 0 : owners.includes(state.pids[name]);
@@ -488,8 +505,11 @@ async function sealToken(secret, plaintext, context) {
 // Real solved.ac consent cannot happen in a verification run (unregistered redirect URI,
 // Cloudflare challenge), so this writes the one row the entry guard reads. Its tokens decrypt
 // but solved.ac rejects them: user-token calls fail like a revoked grant would.
-async function fixture({ id, positionals: [name] }) {
-  if (name !== "solvedac-link") fail('fixture takes "solvedac-link"');
+async function fixture({ id, positionals: [name], values }) {
+  if (name !== "solvedac-link") fail('fixture takes "solvedac-link" [--revoked]');
+  // The relay drops "fixture-" tokens so solved.ac answers with public data; a revoked
+  // fixture keeps its token, which solved.ac rejects like a grant the owner withdrew.
+  const tokenPrefix = values.revoked ? "revoked" : "fixture";
   const state = await loadState(id);
   const { DatabaseSync } = await import("node:sqlite");
   const conn = new DatabaseSync(state.dbPath);
@@ -500,8 +520,8 @@ async function fixture({ id, positionals: [name] }) {
     const secret = state.envPlaceholders.includes("SOLVABLE_SECRET")
       ? ENV_PLACEHOLDERS.SOLVABLE_SECRET
       : (process.env.SOLVABLE_SECRET ?? (await readDotEnv()).SOLVABLE_SECRET);
-    const access = await sealToken(secret, "fixture-access", `${owner.id}:access`);
-    const refresh = await sealToken(secret, "fixture-refresh", `${owner.id}:refresh`);
+    const access = await sealToken(secret, `${tokenPrefix}-access`, `${owner.id}:access`);
+    const refresh = await sealToken(secret, `${tokenPrefix}-refresh`, `${owner.id}:refresh`);
     conn
       .prepare(
         `insert or replace into solvedac_links
@@ -523,12 +543,12 @@ async function cleanup({ id }) {
     Object.entries(state.pids).map(([n, pid]) => [n, killTree(pid)]),
   );
   await sleep(500);
-  for (const log of ["api.log", "web.log", "chrome.log"]) {
+  for (const log of ["api.log", "web.log", "chrome.log", "relay.log"]) {
     const from = join(runDir, log);
     if (existsSync(from)) await cp(from, join(state.evidenceDir, log));
   }
   await rm(runDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
-  const freed = [state.apiPort, state.webPort, state.cdpPort].every(
+  const freed = [state.apiPort, state.webPort, state.cdpPort, state.relayPort].every(
     (p) => listeningPids(p).length === 0,
   );
   console.log(
@@ -554,6 +574,7 @@ const { positionals, values } = parseArgs({
     width: { type: "string" },
     height: { type: "string" },
     timeout: { type: "string" },
+    revoked: { type: "boolean" },
   },
 });
 
