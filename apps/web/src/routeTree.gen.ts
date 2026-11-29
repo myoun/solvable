@@ -15,6 +15,7 @@ import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppExploreRouteImport } from './routes/_app/explore'
+import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as AppRecordsRouteImport } from './routes/_app/records'
 import { Route as AppWorkspaceRouteImport } from './routes/_app/workspace'
 
@@ -47,6 +48,11 @@ const AppExploreRoute = AppExploreRouteImport.update({
   path: '/explore',
   getParentRoute: () => AppRoute,
 } as any)
+const AppHomeRoute = AppHomeRouteImport.update({
+  id: '/home',
+  path: '/home',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppRecordsRoute = AppRecordsRouteImport.update({
   id: '/records',
   path: '/records',
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/explore': typeof AppExploreRoute
+  '/home': typeof AppHomeRoute
   '/records': typeof AppRecordsRoute
   '/workspace': typeof AppWorkspaceRoute
 }
@@ -72,6 +79,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/explore': typeof AppExploreRoute
+  '/home': typeof AppHomeRoute
   '/records': typeof AppRecordsRoute
   '/workspace': typeof AppWorkspaceRoute
   '/': typeof AppIndexRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
   '/_app/explore': typeof AppExploreRoute
+  '/_app/home': typeof AppHomeRoute
   '/_app/records': typeof AppRecordsRoute
   '/_app/workspace': typeof AppWorkspaceRoute
   '/_app/': typeof AppIndexRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/setup'
     | '/explore'
+    | '/home'
     | '/records'
     | '/workspace'
   fileRoutesByTo: FileRoutesByTo
@@ -103,6 +113,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/setup'
     | '/explore'
+    | '/home'
     | '/records'
     | '/workspace'
     | '/'
@@ -113,6 +124,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/setup'
     | '/_app/explore'
+    | '/_app/home'
     | '/_app/records'
     | '/_app/workspace'
     | '/_app/'
@@ -169,6 +181,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppExploreRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/home': {
+      id: '/_app/home'
+      path: '/home'
+      fullPath: '/home'
+      preLoaderRoute: typeof AppHomeRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/records': {
       id: '/_app/records'
       path: '/records'
@@ -188,6 +207,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppExploreRoute: typeof AppExploreRoute
+  AppHomeRoute: typeof AppHomeRoute
   AppRecordsRoute: typeof AppRecordsRoute
   AppWorkspaceRoute: typeof AppWorkspaceRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -195,6 +215,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppExploreRoute: AppExploreRoute,
+  AppHomeRoute: AppHomeRoute,
   AppRecordsRoute: AppRecordsRoute,
   AppWorkspaceRoute: AppWorkspaceRoute,
   AppIndexRoute: AppIndexRoute,
