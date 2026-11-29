@@ -1,4 +1,5 @@
 import { and, eq, isNull, lte, or } from "drizzle-orm";
+import type { SolvedacLinkStatus } from "@solvable/core";
 import { SolvedacOAuthError, type SolvedacClient, type TokenSet } from "@solvable/solvedac";
 
 import type { AppDB } from "../db/client";
@@ -14,12 +15,6 @@ export interface LinkDeps {
   db: AppDB;
   cipher: TokenCipher;
   solvedac: Pick<SolvedacClient, "exchangeCode" | "me" | "refresh" | "revoke">;
-}
-
-export interface LinkStatus {
-  solvedacId: number;
-  handle: string;
-  scopes: string[];
 }
 
 const accessContext = (userId: string) => `${userId}:access`;
@@ -42,7 +37,7 @@ export async function linkWithCode(
   deps: LinkDeps,
   userId: string,
   grant: { code: string; redirectUri: string; codeVerifier: string },
-): Promise<LinkStatus> {
+): Promise<SolvedacLinkStatus> {
   const tokens = await deps.solvedac.exchangeCode(grant);
   const { id: solvedacId, handle } = await deps.solvedac.me(tokens.accessToken);
   const sealed = await sealTokens(deps, userId, tokens);
@@ -55,7 +50,7 @@ export async function linkWithCode(
   return { solvedacId, handle, scopes: tokens.scopes };
 }
 
-export async function getLinkStatus(db: AppDB, userId: string): Promise<LinkStatus | null> {
+export async function getLinkStatus(db: AppDB, userId: string): Promise<SolvedacLinkStatus | null> {
   const [row] = await db
     .select({
       solvedacId: solvedacLinks.solvedacId,
