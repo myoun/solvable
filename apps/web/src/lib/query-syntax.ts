@@ -1,6 +1,6 @@
 import type { SuggestTopic, TagInfo } from "@solvable/core";
 
-export type CompletionKind = "tag" | "tier" | SuggestTopic;
+export type CompletionKind = "filter" | "tag" | "tier" | SuggestTopic;
 
 export interface CompletionToken {
   kind: CompletionKind;
@@ -26,7 +26,10 @@ const PREFIXES: [string, CompletionKind][] = [
 
 const TOKEN_BREAK = /[\s()|&]/;
 
-/** The filter value under the cursor, if the cursor sits in one solved.ac can complete. */
+/**
+ * What the cursor is completing: a filter's value after its prefix (`#dp`), or, in a word
+ * with no known prefix yet (including an empty one), the filter itself.
+ */
 export function tokenAt(query: string, cursor: number): CompletionToken | null {
   let start = cursor;
   while (start > 0 && !TOKEN_BREAK.test(query[start - 1]!)) start--;
@@ -41,7 +44,7 @@ export function tokenAt(query: string, cursor: number): CompletionToken | null {
     if (cursor < valueStart) return null;
     return { kind, value: query.slice(valueStart, end), start: valueStart, end };
   }
-  return null;
+  return { kind: "filter", value: query.slice(offset, end), start: offset, end };
 }
 
 export function applyCompletion(
@@ -51,10 +54,25 @@ export function applyCompletion(
 ): { query: string; cursor: number } {
   const before = query.slice(0, token.start) + value;
   const after = query.slice(token.end);
+  if (token.kind === "filter") return { query: before + after, cursor: before.length };
   return {
     query: before + (after.startsWith(" ") ? "" : " ") + after,
     cursor: before.length + 1,
   };
+}
+
+const FILTERS: Completion[] = [
+  { value: "#", label: "#", detail: "알고리즘 태그" },
+  { value: "*", label: "*", detail: "난이도. *g5..g1, *g" },
+  { value: "s#", label: "s#", detail: "푼 사람 수. s#1000.." },
+  { value: "@", label: "@", detail: "푼 사용자. @$me는 나" },
+  { value: "lang:", label: "lang:", detail: "언어. lang:ko" },
+  { value: "source:", label: "source:", detail: "출처" },
+];
+
+export function completeFilter(value: string): Completion[] {
+  const v = value.toLowerCase();
+  return FILTERS.filter((f) => f.value.startsWith(v) && f.value !== v);
 }
 
 const TIER_FAMILIES = [

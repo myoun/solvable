@@ -1,10 +1,10 @@
 # Explore
 
-탐색 searches solved.ac problems with solved.ac's own query syntax. The query box completes tags, tiers, handles, and sources as the owner types, searches only on Enter, and keeps the query, sort, and page in the URL. Results list status, tier, number, title, and solver count; tags stay hidden until 태그 보기 is checked. Rows do nothing when clicked yet.
+탐색 searches solved.ac problems with solved.ac's own query syntax. Focusing an empty spot in the query box lists the filters and operators; picking a filter inserts its prefix and its value completion follows (tags, tiers, handles, sources). It searches only on Enter, and keeps the query, sort, and page in the URL. Results list status, tier, number, title, and solver count; tags stay hidden until 태그 보기 is checked. Rows do nothing when clicked yet.
 
 ## Sub-features
 
-- `explore-guide` shows the syntax guide before the first search and behind the `검색 문법` button.
+- `explore-guide` lists the filters (`#`, `*`, `s#`, `@`, `lang:`, `source:`) and an operator footnote wherever the cursor starts a new term.
 - `explore-complete` completes `#tag` (key, alias, or Korean name), `*tier`, `@handle` or `s@handle`, and `source:`.
 - `explore-search` runs the query on Enter and writes `q`, `sort`, `direction`, `page` to the URL.
 - `explore-diagnostics` lists solved.ac's syntax errors and warnings in Korean under the controls.
@@ -23,13 +23,15 @@ Preconditions:
 - Owner created through [Password setup](./setup-password.md), then `V fixture solvedac-link --id <run>`.
 - The query box has no `<label>`; drive it with `--role combobox --name "검색어"`.
 
-- **Guide.** Run `V browser goto explore --id <run>` and `V browser expect-text "알고리즘 태그" --id <run>`.
+- **Guide.** Run `V browser goto explore --id <run>`, `V browser click --role combobox --name "검색어" --id <run>`, then `V browser expect-text "알고리즘 태그" --id <run>` and `V browser expect-text "묶기" --id <run>`.
+- **Pick a filter.** Run `V browser press Tab --id <run>` (inserts `#`), type `KeyD` `KeyP` with `press`, and expect `다이나믹 프로그래밍`.
+- **Enter at a new term searches.** Fill `*g ` (trailing space); the filter list shows; `V browser press Enter --id <run>` searches `q=*g`. With `ArrowDown` first, Enter inserts the highlighted filter instead.
 - **Tag completion.** Run `V browser fill --role combobox --name "검색어" --value "#다이" --id <run>` and `V browser expect-text "다이나믹 프로그래밍" --timeout 8000 --id <run>`. Screenshot the open list.
 - **Complete with Enter.** Fill `#greed`, wait for `그리디`, then `V browser press Enter --id <run>`. The URL stays `/explore` (Enter picked the completion).
 - **Search with Enter.** Fill `#dp`, wait for `다이나믹 프로그래밍`, then `V browser press Enter --id <run>`. The printed URL has `q=%23dp&sort=id&direction=asc&page=1`.
 - **Other completions.** `*g` shows `골드 전체`; `@myoun` shows `myoun`; `source:dan` shows `단국대학교`. These hit solved.ac's public API with the app's credentials.
 - **Unlinked.** The search above uses the fixture token, which solved.ac rejects. Expect `solved.ac 연결이 끊겼습니다`, then `V db "select count(*) as links from solvedac_links" --id <run>` is `0`. `V browser click --role button --name "다시 연결" --id <run>` lands on `/onboarding`.
-- **Proof.** Screenshot the guide, a completion list, and the unlinked state; add a 375x720 screenshot.
+- **Proof.** Screenshot the filter list, a value completion list, and the unlinked state; add a 375x720 screenshot.
 
 ## Gotchas
 

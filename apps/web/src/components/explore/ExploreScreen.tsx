@@ -1,7 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Popover } from "@base-ui/react/popover";
-import { ArrowDown, ArrowUp, Check, CircleHelp, Minus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Minus, X } from "lucide-react";
 import type { ProblemStatus, ProblemSummary, SearchDiagnostic } from "@solvable/core";
 
 import {
@@ -18,7 +17,6 @@ import { Page } from "../layout/Page/Page";
 import { Button } from "../ui/Button/Button";
 import styles from "./ExploreScreen.module.css";
 import { QueryInput } from "./QueryInput";
-import { SyntaxGuide } from "./SyntaxGuide";
 
 const SORTS: [ProblemSearch["sort"], string][] = [
   ["id", "번호"],
@@ -46,19 +44,6 @@ export function ExploreScreen({ search }: { search: ProblemSearch | null }) {
           initialQuery={base.q}
           onSubmit={(q) => go({ ...base, q, page: 1 })}
         />
-        <Popover.Root>
-          <Popover.Trigger className={styles.iconButton} aria-label="검색 문법">
-            <CircleHelp aria-hidden />
-          </Popover.Trigger>
-          <Popover.Portal>
-            <Popover.Positioner sideOffset={6} align="end" className={styles.positioner}>
-              <Popover.Popup className={styles.popup}>
-                <Popover.Title className={styles.popupTitle}>검색 문법</Popover.Title>
-                <SyntaxGuide />
-              </Popover.Popup>
-            </Popover.Positioner>
-          </Popover.Portal>
-        </Popover.Root>
       </div>
       <div className={styles.controls}>
         <label className={styles.sort}>
@@ -91,13 +76,7 @@ export function ExploreScreen({ search }: { search: ProblemSearch | null }) {
         </button>
         <TagToggle />
       </div>
-      {search ? (
-        <Results search={search} onPage={(page) => go({ ...search, page })} />
-      ) : (
-        <div className={styles.empty}>
-          <SyntaxGuide />
-        </div>
-      )}
+      {search ? <Results search={search} onPage={(page) => go({ ...search, page })} /> : null}
     </Page>
   );
 }

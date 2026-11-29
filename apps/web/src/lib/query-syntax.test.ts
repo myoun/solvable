@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { applyCompletion, completeTag, completeTier, tierLabel, tokenAt } from "./query-syntax";
+import {
+  applyCompletion,
+  completeFilter,
+  completeTag,
+  completeTier,
+  tierLabel,
+  tokenAt,
+} from "./query-syntax";
 
 const at = (withCursor: string) => {
   const cursor = withCursor.indexOf("^");
@@ -22,8 +29,17 @@ describe("tokenAt", () => {
     expect(at(query)).toEqual(token);
   });
 
-  test.each(["dp^", "#dp ^", "^#dp", "lang:k^", '"최소^'])("%p has nothing to complete", (q) => {
-    expect(at(q)).toBeNull();
+  test.each([
+    ["^", { kind: "filter", value: "", start: 0, end: 0 }],
+    ["#dp ^", { kind: "filter", value: "", start: 4, end: 4 }],
+    ["*g -s^", { kind: "filter", value: "s", start: 4, end: 5 }],
+    ["lang:k^", { kind: "filter", value: "lang:k", start: 0, end: 6 }],
+  ] as const)("%p completes a filter: %o", (query, token) => {
+    expect(at(query)).toEqual(token);
+  });
+
+  test("a cursor before a prefix completes nothing", () => {
+    expect(at("^#dp")).toBeNull();
   });
 });
 
@@ -35,10 +51,28 @@ describe("applyCompletion", () => {
     expect(applyCompletion(query, token, "dp")).toEqual({ query: "*g #dp s#100..", cursor: 7 });
   });
 
+  test("inserts a filter prefix without a space, so its value completes next", () => {
+    const token = tokenAt("*g -s", 5)!;
+
+    expect(applyCompletion("*g -s", token, "s#")).toEqual({ query: "*g -s#", cursor: 6 });
+  });
+
   test("adds a trailing space at the end of the query", () => {
     const token = tokenAt("#gre", 4)!;
 
     expect(applyCompletion("#gre", token, "greedy")).toEqual({ query: "#greedy ", cursor: 8 });
+  });
+});
+
+describe("completeFilter", () => {
+  test("lists every filter in an empty word", () => {
+    expect(completeFilter("").map((c) => c.value)).toEqual(["#", "*", "s#", "@", "lang:", "source:"]);
+  });
+
+  test("narrows by what was typed and drops a finished prefix", () => {
+    expect(completeFilter("s").map((c) => c.value)).toEqual(["s#", "source:"]);
+    expect(completeFilter("lang:").map((c) => c.value)).toEqual([]);
+    expect(completeFilter("dp")).toEqual([]);
   });
 });
 

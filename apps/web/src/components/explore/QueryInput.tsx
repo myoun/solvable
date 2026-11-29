@@ -5,6 +5,7 @@ import { Search } from "lucide-react";
 import { suggestionsQuery, tagsQuery } from "../../lib/explore";
 import {
   applyCompletion,
+  completeFilter,
   completeTag,
   completeTier,
   tokenAt,
@@ -38,6 +39,7 @@ function useCompletions(token: CompletionToken | null): Completion[] {
   });
 
   if (!token) return [];
+  if (token.kind === "filter") return completeFilter(token.value);
   if (token.kind === "tag") return completeTag(tags.data ?? [], token.value);
   if (token.kind === "tier") return completeTier(token.value);
   if (!remoteKey || remoteKey !== `${token.kind}\n${token.value}`) return [];
@@ -57,6 +59,7 @@ export function QueryInput({ initialQuery, onSubmit }: QueryInputProps) {
   const [query, setQuery] = useState(initialQuery);
   const [cursor, setCursor] = useState<number | null>(null);
   const [active, setActive] = useState(0);
+  const [navigated, setNavigated] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const pendingCursor = useRef<number | null>(null);
 
@@ -70,6 +73,7 @@ export function QueryInput({ initialQuery, onSubmit }: QueryInputProps) {
   const completions = useCompletions(token);
   const open = !dismissed && completions.length > 0;
   const activeIndex = Math.min(active, completions.length - 1);
+  const showingFilters = token?.kind === "filter";
 
   function track(input: HTMLInputElement) {
     setCursor(input.selectionStart === input.selectionEnd ? input.selectionStart : null);
@@ -82,6 +86,7 @@ export function QueryInput({ initialQuery, onSubmit }: QueryInputProps) {
     setCursor(next.cursor);
     pendingCursor.current = next.cursor;
     setActive(0);
+    setNavigated(false);
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
@@ -90,11 +95,14 @@ export function QueryInput({ initialQuery, onSubmit }: QueryInputProps) {
         e.preventDefault();
         const step = e.key === "ArrowDown" ? 1 : -1;
         setActive((activeIndex + step + completions.length) % completions.length);
+        setNavigated(true);
         return;
       }
       const completion = completions[activeIndex]!;
-      const alreadyTyped = completion.value === token?.value;
-      if (e.key === "Tab" || (e.key === "Enter" && !alreadyTyped)) {
+      // Enter searches unless it clearly means the highlighted completion: a filter only once
+      // the owner moved to it, and a value only when it differs from what is already typed.
+      const enterAccepts = showingFilters ? navigated : completion.value !== token?.value;
+      if (e.key === "Tab" || (e.key === "Enter" && enterAccepts)) {
         e.preventDefault();
         accept(completion);
         return;
@@ -132,6 +140,7 @@ export function QueryInput({ initialQuery, onSubmit }: QueryInputProps) {
           setQuery(e.target.value);
           setDismissed(false);
           setActive(0);
+          setNavigated(false);
           track(e.target);
         }}
         onSelect={(e) => track(e.currentTarget)}
@@ -139,26 +148,50 @@ export function QueryInput({ initialQuery, onSubmit }: QueryInputProps) {
         onFocus={() => setDismissed(false)}
         onKeyDown={onKeyDown}
       />
-      <ul id={listId} role="listbox" aria-label="자동 완성" className={styles.list} hidden={!open}>
-        {open &&
-          completions.map((c, i) => (
-            <li
-              key={c.value}
-              id={`${listId}-${i}`}
-              role="option"
-              aria-selected={i === activeIndex}
-              className={styles.option}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                accept(c);
-              }}
-              onMouseEnter={() => setActive(i)}
-            >
-              <span className={styles.value}>{c.label}</span>
-              {c.detail && <span className={styles.detail}>{c.detail}</span>}
-            </li>
-          ))}
-      </ul>
+      <div className={styles.dropdown} hidden={!open}>
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={showingFilters ? "필터" : "자동 완성"}
+          className={styles.list}
+        >
+          {open &&
+            completions.map((c, i) => (
+              <li
+                key={c.value}
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={i === activeIndex}
+                className={styles.option}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  accept(c);
+                }}
+                onMouseEnter={() => setActive(i)}
+              >
+                <span className={styles.value}>{c.label}</span>
+                {c.detail && <span className={styles.detail}>{c.detail}</span>}
+              </li>
+            ))}
+        </ul>
+        {showingFilters && (
+          <p className={styles.operators}>
+            <span>공백 그리고</span>
+            <span>
+              <code>|</code> 또는
+            </span>
+            <span>
+              <code>-</code> 제외
+            </span>
+            <span>
+              <code>( )</code> 묶기
+            </span>
+            <span>
+              <code>"…"</code> 제목
+            </span>
+          </p>
+        )}
+      </div>
     </div>
   );
 }
