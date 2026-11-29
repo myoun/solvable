@@ -9,6 +9,8 @@
 - `explore-search` runs the query on Enter and writes `q`, `sort`, `direction`, `page` to the URL.
 - `explore-diagnostics` lists solved.ac's syntax errors and warnings in Korean under the controls.
 - `explore-last` reopens the last search when 탐색 is chosen in the sidebar or tab bar; typing `/explore` opens it empty.
+- `explore-save` saves the current search under a name from the `저장` button; a saved search shows its name there instead.
+- `explore-saved` lists saved searches under 탐색 in the sidebar and on the empty explore page; each opens its search, and the sidebar `⋯` menu renames (Enter saves, Escape cancels) or deletes it. Saved searches live in the server-side setting `explore.savedSearches`.
 - `explore-unlinked` explains a revoked solved.ac grant, forgets the link, and offers `다시 연결`.
 - `explore-results` lists 50 problems a page with 이전 and 다음 (needs a real solved.ac token).
 
@@ -32,6 +34,8 @@ Preconditions:
 - **Search with Enter.** Fill `#dp`, wait for `다이나믹 프로그래밍`, then `V browser press Enter --id <run>`. The printed URL has `q=%23dp&sort=id&direction=asc&page=1`.
 - **Other completions.** `*g` shows `골드 전체`; `@myoun` shows `myoun`; `source:dan` shows `단국대학교`. These hit solved.ac's public API with the app's credentials.
 - **Unlinked.** The search above uses the fixture token, which solved.ac rejects. Expect `solved.ac 연결이 끊겼습니다`, then `V db "select count(*) as links from solvedac_links" --id <run>` is `0`. `V browser click --role button --name "다시 연결" --id <run>` lands on `/onboarding`.
+- **Save.** After a search, wait for its result, re-run the fixture, then `V browser click --role button --name "저장" --id <run>`, `V browser fill --label "이름" --value "골드 DP" --id <run>`, `V browser press Enter --id <run>`. `V db "select version, value from user_settings" --id <run>` shows version 1 with the search.
+- **Rename and delete.** `V browser hover --role link --name "골드 DP" --id <run>`, click `골드 DP 메뉴`, choose `이름 바꾸기`, fill the textbox `골드 DP 이름`, press Enter; the version goes up and the name changes. Escape instead leaves it unchanged. `삭제` empties the list.
 - **Proof.** Screenshot the filter list, a value completion list, and the unlinked state; add a 375x720 screenshot.
 
 ## Gotchas

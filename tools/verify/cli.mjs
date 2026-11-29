@@ -190,6 +190,7 @@ async function launch({ id }) {
     chrome,
     [
       "--headless=new",
+      "--window-size=1280,800",
       `--remote-debugging-port=${cdpPort}`,
       `--user-data-dir=${join(runDir, "chrome-profile")}`,
       "--no-first-run",
@@ -271,6 +272,30 @@ async function doctor({ id }) {
   process.exit(blocking.length ? 1 : 0);
 }
 
+// Resizes the real window rather than emulating a viewport: emulation ends when this
+// process disconnects, so the next command would see the page snap back to the default
+// size (and, below 768px, the mobile layout), which blurs whatever had focus.
+async function sizeWindow(page, { width, height }) {
+  const [w, h] = await page.evaluate(() => [innerWidth, innerHeight]);
+  if (w === width && h === height) return;
+  const session = await page.createCDPSession();
+  try {
+    const { windowId } = await session.send("Browser.getWindowForTarget");
+    await session.send("Browser.setWindowBounds", { windowId, bounds: { width, height } });
+    const [iw, ih] = await page.evaluate(() => [innerWidth, innerHeight]);
+    await session.send("Browser.setWindowBounds", {
+      windowId,
+      bounds: { width: width + (width - iw), height: height + (height - ih) },
+    });
+  } finally {
+    await session.detach();
+  }
+  // Windows cannot shrink below about 500px; emulate narrower phones, accepting that the
+  // emulation (and focus) resets between commands at those widths.
+  const [fw, fh] = await page.evaluate(() => [innerWidth, innerHeight]);
+  if (fw !== width || fh !== height) await page.setViewport({ width, height });
+}
+
 async function withPage(state, fn) {
   const browser = await puppeteer.connect({
     browserURL: `http://127.0.0.1:${state.cdpPort}`,
@@ -282,7 +307,7 @@ async function withPage(state, fn) {
       pages.find((p) => p.url().startsWith(state.webOrigin)) ??
       pages[0] ??
       (await browser.newPage());
-    await page.setViewport(state.viewport);
+    await sizeWindow(page, state.viewport);
     return await fn(page);
   } finally {
     await browser.disconnect();
@@ -316,7 +341,7 @@ const BROWSER_ACTIONS = {
         height: Number(opts.height ?? state.viewport.height),
       };
       await writeFile(join(RUNS, state.id, "state.json"), JSON.stringify(state, null, 2));
-      await page.setViewport(state.viewport);
+      await sizeWindow(page, state.viewport);
     }
     await page.goto(new URL(path.replace(/^\/+/, ""), `${state.webOrigin}/`).href, {
       waitUntil: "networkidle0",
@@ -340,6 +365,10 @@ const BROWSER_ACTIONS = {
     await page.locator(roleSelector(role, name)).setTimeout(5_000).click();
     await sleep(150);
     return { clicked: `${role} "${name}"`, url: page.url() };
+  },
+  async hover(page, _state, _args, { role, name }) {
+    await page.locator(roleSelector(role, name)).setTimeout(5_000).hover();
+    return { hovered: `${role} "${name}"` };
   },
   async press(page, _state, [key]) {
     await page.keyboard.press(key);
