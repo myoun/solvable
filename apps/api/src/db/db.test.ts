@@ -21,16 +21,6 @@ describe("migrations", () => {
   });
 });
 
-describe("users", () => {
-  test("reject a duplicate username", async () => {
-    await insertUser(ctx.db, "owner");
-
-    const error = await insertUser(ctx.db, "owner").catch((e: unknown) => e);
-
-    expect(isUniqueViolation(error)).toBe(true);
-  });
-});
-
 describe("user_settings", () => {
   test("reject a duplicate (user, key) pair", async () => {
     const userId = await insertUser(ctx.db);
@@ -45,8 +35,8 @@ describe("user_settings", () => {
   });
 
   test("allow the same key for different users", async () => {
-    const a = await insertUser(ctx.db, "a");
-    const b = await insertUser(ctx.db, "b");
+    const a = await insertUser(ctx.db);
+    const b = await insertUser(ctx.db);
 
     await ctx.db.insert(userSettings).values([
       { userId: a, key: "theme", value: "dark" },
@@ -77,8 +67,8 @@ describe("foreign keys", () => {
   });
 
   test("deleting a user removes only that user's sessions", async () => {
-    const target = await insertUser(ctx.db, "target");
-    const other = await insertUser(ctx.db, "other");
+    const target = await insertUser(ctx.db);
+    const other = await insertUser(ctx.db);
     await ctx.db.insert(sessions).values([
       { tokenHash: "s-target", userId: target, expiresAt: tomorrow() },
       { tokenHash: "s-other", userId: other, expiresAt: tomorrow() },
@@ -91,8 +81,8 @@ describe("foreign keys", () => {
   });
 
   test("deleting a user removes only that user's settings", async () => {
-    const target = await insertUser(ctx.db, "target");
-    const other = await insertUser(ctx.db, "other");
+    const target = await insertUser(ctx.db);
+    const other = await insertUser(ctx.db);
     await ctx.db.insert(userSettings).values([
       { userId: target, key: "theme", value: "dark" },
       { userId: other, key: "theme", value: "light" },
@@ -119,7 +109,7 @@ describe("error classification", () => {
 
   test("recognizes a D1 unique violation", () => {
     const error = wrappedLikeDrizzle(
-      "D1_ERROR: UNIQUE constraint failed: users.username: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_UNIQUE)",
+      "D1_ERROR: UNIQUE constraint failed: user_settings.user_id, user_settings.key: SQLITE_CONSTRAINT (extended: SQLITE_CONSTRAINT_UNIQUE)",
     );
 
     expect(isUniqueViolation(error)).toBe(true);

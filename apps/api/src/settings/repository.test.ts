@@ -105,7 +105,7 @@ describe("isolation", () => {
   });
 
   test("versions are tracked per user for the same key", async () => {
-    const otherId = await insertUser(ctx.db, "other");
+    const otherId = await insertUser(ctx.db);
     await seedSetting("theme", "dark", 3);
 
     const result = await createSetting(ctx.db, otherId, "theme", "light");

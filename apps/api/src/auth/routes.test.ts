@@ -2,13 +2,13 @@ import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { Hono } from "hono";
 
 import app, { type AppEnv } from "../app";
-import { sessions } from "../db/schema";
+import { sessions, users } from "../db/schema";
 import { useTestDb } from "../test/db";
 import { requireUser } from "./middleware";
 import { SESSION_TTL_MS } from "./sessions";
 
 const ctx = useTestDb();
-const OWNER = { username: "owner", password: "correct horse" };
+const OWNER = { password: "correct horse" };
 
 afterEach(() => {
   setSystemTime();
@@ -44,6 +44,12 @@ function cookieHeader(res: Response): string {
   const setCookie = sessionCookie(res);
   if (!setCookie) throw new Error("response did not set a session cookie");
   return setCookie.split(";")[0]!;
+}
+
+async function ownerId(): Promise<string> {
+  const [owner] = await ctx.db.select({ id: users.id }).from(users);
+  if (!owner) throw new Error("no owner");
+  return owner.id;
 }
 
 async function setUp() {
@@ -98,7 +104,8 @@ describe("POST /api/setup", () => {
     const res = await call("/api/setup", { method: "POST", body: OWNER });
 
     expect(res.status).toBe(201);
-    expect(await res.json()).toMatchObject({ user: { username: "owner" } });
+    const { user } = (await res.json()) as { user: { id: string } };
+    expect(await ownerId()).toBe(user.id);
     const setCookie = sessionCookie(res)!;
     for (const attr of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/"]) {
       expect(setCookie).toContain(attr);
@@ -106,7 +113,7 @@ describe("POST /api/setup", () => {
 
     const me = await call("/api/session", { cookie: cookieHeader(res) });
     expect(me.status).toBe(200);
-    expect(await me.json()).toMatchObject({ user: { username: "owner" } });
+    expect(await me.json()).toEqual({ user });
   });
 
   test("refuses a second setup without signing anyone in", async () => {
@@ -114,7 +121,7 @@ describe("POST /api/setup", () => {
 
     const res = await call("/api/setup", {
       method: "POST",
-      body: { username: "intruder", password: "long enough" },
+      body: { password: "long enough" },
     });
 
     expect(res.status).toBe(409);
@@ -124,15 +131,15 @@ describe("POST /api/setup", () => {
 
   test("lets exactly one of two concurrent setups win", async () => {
     const results = await Promise.all([
-      call("/api/setup", { method: "POST", body: { username: "a", password: "password-a" } }),
-      call("/api/setup", { method: "POST", body: { username: "b", password: "password-b" } }),
+      call("/api/setup", { method: "POST", body: { password: "password-a" } }),
+      call("/api/setup", { method: "POST", body: { password: "password-b" } }),
     ]);
 
     expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
   });
 
   test("rejects a password shorter than 8 characters", async () => {
-    const res = await call("/api/setup", { method: "POST", body: { username: "owner", password: "1234567" } });
+    const res = await call("/api/setup", { method: "POST", body: { password: "1234567" } });
 
     expect(res.status).toBe(400);
     expect(await res.json()).toEqual({ error: "weak_password" });
@@ -141,12 +148,10 @@ describe("POST /api/setup", () => {
 
   test.each([
     {},
-    { username: "owner" },
-    { username: "", password: "long enough" },
-    { username: 1, password: "long enough" },
-    { username: "x".repeat(65), password: "long enough" },
-    { username: "owner", password: "x".repeat(1025) },
-  ])("rejects malformed credentials %p", async (body) => {
+    { password: "" },
+    { password: 12345678 },
+    { password: "x".repeat(1025) },
+  ])("rejects a malformed body %p", async (body) => {
     const res = await call("/api/setup", { method: "POST", body });
 
     expect(res.status).toBe(400);
@@ -155,33 +160,31 @@ describe("POST /api/setup", () => {
 });
 
 describe("POST /api/session", () => {
-  test("signs in with the owner's credentials", async () => {
+  test("signs in with the owner's password", async () => {
     await setUp();
 
     const res = await call("/api/session", { method: "POST", body: OWNER });
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ user: { username: "owner" } });
+    expect(await res.json()).toEqual({ user: { id: await ownerId() } });
     expect((await call("/api/session", { cookie: cookieHeader(res) })).status).toBe(200);
   });
 
-  test("gives the same answer for a wrong password and an unknown user", async () => {
+  test("rejects a wrong password", async () => {
     await setUp();
 
-    const wrongPassword = await call("/api/session", {
-      method: "POST",
-      body: { username: "owner", password: "wrong password" },
-    });
-    const unknownUser = await call("/api/session", {
-      method: "POST",
-      body: { username: "nobody", password: OWNER.password },
-    });
+    const res = await call("/api/session", { method: "POST", body: { password: "wrong password" } });
 
-    for (const res of [wrongPassword, unknownUser]) {
-      expect(res.status).toBe(401);
-      expect(await res.json()).toEqual({ error: "invalid_credentials" });
-      expect(sessionCookie(res)).toBeUndefined();
-    }
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "invalid_credentials" });
+    expect(sessionCookie(res)).toBeUndefined();
+  });
+
+  test("rejects any password before setup", async () => {
+    const res = await call("/api/session", { method: "POST", body: OWNER });
+
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "invalid_credentials" });
   });
 });
 
@@ -214,7 +217,7 @@ describe("CSRF", () => {
           "content-type": "application/x-www-form-urlencoded",
           origin: "https://evil.example",
         },
-        body: "username=owner&password=correct+horse",
+        body: "password=correct+horse",
       },
       { db: ctx.db },
     );
@@ -251,6 +254,6 @@ describe("requireUser", () => {
     const res = await guarded.request("/whoami", { headers: { cookie } }, { db: ctx.db });
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toMatchObject({ username: "owner" });
+    expect(await res.json()).toEqual({ id: await ownerId() });
   });
 });

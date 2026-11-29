@@ -23,8 +23,8 @@ export function useTestDb(): { readonly db: AppDB } {
   };
 }
 
-export async function insertUser(db: AppDB, username = "owner"): Promise<string> {
+export async function insertUser(db: AppDB): Promise<string> {
   const id = crypto.randomUUID();
-  await db.insert(users).values({ id, username, passwordHash: "hash" });
+  await db.insert(users).values({ id, passwordHash: "hash" });
   return id;
 }

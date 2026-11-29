@@ -34,7 +34,7 @@ export async function createSession(db: AppDB, userId: string): Promise<IssuedSe
 export async function validateAndRenewSession(db: AppDB, token: string): Promise<ValidSession | null> {
   const tokenHash = await hashSessionToken(token);
   const [row] = await db
-    .select({ id: users.id, username: users.username, expiresAt: sessions.expiresAt })
+    .select({ id: users.id, expiresAt: sessions.expiresAt })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(eq(sessions.tokenHash, tokenHash));

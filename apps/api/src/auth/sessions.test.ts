@@ -14,7 +14,7 @@ let userId: string;
 
 beforeEach(async () => {
   setSystemTime(START);
-  userId = await insertUser(ctx.db, "owner");
+  userId = await insertUser(ctx.db);
 });
 
 afterEach(() => {
@@ -32,7 +32,7 @@ describe("createSession", () => {
   });
 
   test("removes the user's expired sessions, keeping live ones and other users'", async () => {
-    const otherId = await insertUser(ctx.db, "other");
+    const otherId = await insertUser(ctx.db);
     const expired = await createSession(ctx.db, userId);
     const otherExpired = await createSession(ctx.db, otherId);
     advance(SESSION_TTL_MS / 2);
@@ -63,7 +63,7 @@ describe("validateAndRenewSession", () => {
     const { token, expiresAt } = await createSession(ctx.db, userId);
 
     expect(await validateAndRenewSession(ctx.db, token)).toEqual({
-      user: { id: userId, username: "owner" },
+      user: { id: userId },
       expiresAt,
       renewed: false,
     });

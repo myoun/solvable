@@ -8,6 +8,13 @@
       "when": 1795941615204,
       "tag": "0000_brief_zeigeist",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795943902522,
+      "tag": "0001_drop_username",
+      "breakpoints": true
     }
   ]
 }
