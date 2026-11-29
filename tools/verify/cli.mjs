@@ -323,8 +323,11 @@ const BROWSER_ACTIONS = {
     });
     return { url: page.url() };
   },
-  async fill(page, _state, _args, { label, value = "" }) {
-    const control = await controlByLabel(page, label);
+  async fill(page, _state, _args, { label, role, name, value = "" }) {
+    const control = label
+      ? await controlByLabel(page, label)
+      : await page.locator(roleSelector(role, name)).setTimeout(5_000).waitHandle();
+
     await control.focus();
     await page.keyboard.down("Control");
     await page.keyboard.press("KeyA");
@@ -424,9 +427,38 @@ async function db({ id, positionals: [sql] }) {
   }
 }
 
+// Mirrors apps/api/src/solvedac/cipher.ts so the API can decrypt fixture tokens. If that
+// format changes, fixture-backed runs fail at decryption, which points here.
+async function sealToken(secret, plaintext, context) {
+  const utf8 = new TextEncoder();
+  const material = await crypto.subtle.importKey("raw", utf8.encode(secret), "HKDF", false, [
+    "deriveKey",
+  ]);
+  const key = await crypto.subtle.deriveKey(
+    {
+      name: "HKDF",
+      hash: "SHA-256",
+      salt: new Uint8Array(),
+      info: utf8.encode("solvable/token-cipher/v1"),
+    },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt"],
+  );
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const sealed = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: utf8.encode(context) },
+    key,
+    utf8.encode(plaintext),
+  );
+  const b64 = (bytes) => Buffer.from(bytes).toString("base64url");
+  return ["v1", b64(iv), b64(new Uint8Array(sealed))].join(".");
+}
+
 // Real solved.ac consent cannot happen in a verification run (unregistered redirect URI,
-// Cloudflare challenge), so this writes the one row the entry guard reads. Its tokens are
-// not valid ciphertext: anything that calls solved.ac with them fails, by design.
+// Cloudflare challenge), so this writes the one row the entry guard reads. Its tokens decrypt
+// but solved.ac rejects them: user-token calls fail like a revoked grant would.
 async function fixture({ id, positionals: [name] }) {
   if (name !== "solvedac-link") fail('fixture takes "solvedac-link"');
   const state = await loadState(id);
@@ -436,14 +468,19 @@ async function fixture({ id, positionals: [name] }) {
     const owner = conn.prepare("select id from users limit 1").get();
     if (!owner) fail("no owner yet; complete password setup through the screen first");
     const later = (ms) => Date.now() + ms;
+    const secret = state.envPlaceholders.includes("SOLVABLE_SECRET")
+      ? ENV_PLACEHOLDERS.SOLVABLE_SECRET
+      : (process.env.SOLVABLE_SECRET ?? (await readDotEnv()).SOLVABLE_SECRET);
+    const access = await sealToken(secret, "fixture-access", `${owner.id}:access`);
+    const refresh = await sealToken(secret, "fixture-refresh", `${owner.id}:refresh`);
     conn
       .prepare(
         `insert or replace into solvedac_links
          (user_id, solvedac_id, handle, scope, access_token, access_expires_at, refresh_token, refresh_expires_at)
          values (?, 1, 'verify-fixture', 'profile solves bookmarks bookmarks.write offline.access',
-                 'fixture', ?, 'fixture', ?)`,
+                 ?, ?, ?, ?)`,
       )
-      .run(owner.id, later(3_600_000), later(90 * 86_400_000));
+      .run(owner.id, access, later(3_600_000), refresh, later(90 * 86_400_000));
     console.log(JSON.stringify({ fixture: name, handle: "verify-fixture" }));
   } finally {
     conn.close();

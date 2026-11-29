@@ -1,0 +1,39 @@
+# Explore
+
+탐색 searches solved.ac problems with solved.ac's own query syntax. The query box completes tags, tiers, handles, and sources as the owner types, searches only on Enter, and keeps the query, sort, and page in the URL. Results list status, tier, number, title, and solver count; tags stay hidden until 태그 보기 is checked. Rows do nothing when clicked yet.
+
+## Sub-features
+
+- `explore-guide` shows the syntax guide before the first search and behind the `검색 문법` button.
+- `explore-complete` completes `#tag` (key, alias, or Korean name), `*tier`, `@handle` or `s@handle`, and `source:`.
+- `explore-search` runs the query on Enter and writes `q`, `sort`, `direction`, `page` to the URL.
+- `explore-diagnostics` lists solved.ac's syntax errors and warnings in Korean under the controls.
+- `explore-unlinked` explains a revoked solved.ac grant, forgets the link, and offers `다시 연결`.
+- `explore-results` lists 50 problems a page with 이전 and 다음 (needs a real solved.ac token).
+
+## How to get to it (user POV)
+
+- Choose `탐색` in the sidebar or tab bar.
+- Open a shared or bookmarked `/explore?q=…` address.
+
+## Driving it with verify-solvable
+
+Preconditions:
+
+- Owner created through [Password setup](./setup-password.md), then `V fixture solvedac-link --id <run>`.
+- The query box has no `<label>`; drive it with `--role combobox --name "검색어"`.
+
+- **Guide.** Run `V browser goto explore --id <run>` and `V browser expect-text "알고리즘 태그" --id <run>`.
+- **Tag completion.** Run `V browser fill --role combobox --name "검색어" --value "#다이" --id <run>` and `V browser expect-text "다이나믹 프로그래밍" --timeout 8000 --id <run>`. Screenshot the open list.
+- **Complete with Enter.** Fill `#greed`, wait for `그리디`, then `V browser press Enter --id <run>`. The URL stays `/explore` (Enter picked the completion).
+- **Search with Enter.** Fill `#dp`, wait for `다이나믹 프로그래밍`, then `V browser press Enter --id <run>`. The printed URL has `q=%23dp&sort=id&direction=asc&page=1`.
+- **Other completions.** `*g` shows `골드 전체`; `@myoun` shows `myoun`; `source:dan` shows `단국대학교`. These hit solved.ac's public API with the app's credentials.
+- **Unlinked.** The search above uses the fixture token, which solved.ac rejects. Expect `solved.ac 연결이 끊겼습니다`, then `V db "select count(*) as links from solvedac_links" --id <run>` is `0`. `V browser click --role button --name "다시 연결" --id <run>` lands on `/onboarding`.
+- **Proof.** Screenshot the guide, a completion list, and the unlinked state; add a 375x720 screenshot.
+
+## Gotchas
+
+- `explore-results` and `explore-diagnostics` need a real token and are not verifiable in a run: the fixture's token is rejected (`INVALID_TOKEN`), which is exactly the revoked-grant path. Ask the developer to check them on their own instance.
+- A search in a run deletes the fixture link. Re-run `V fixture solvedac-link --id <run>` before driving anything else in the app.
+- The tag list loads on first use. Wait for a completion with `expect-text` before pressing Enter, or Enter may pick a completion that appeared late.
+- Tag, tier, handle, and source completions need the network; the first two then work from cache.
