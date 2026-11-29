@@ -17,6 +17,9 @@ importers:
       '@solvable/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@solvable/solvedac':
+        specifier: workspace:*
+        version: link:../../packages/solvedac
       drizzle-orm:
         specifier: ^0.45.4
         version: 0.45.4(bun-types@1.4.5)

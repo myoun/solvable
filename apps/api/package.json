@@ -21,6 +21,7 @@
   "packageManager": "pnpm@10.11.0",
   "dependencies": {
     "@solvable/core": "workspace:*",
+    "@solvable/solvedac": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.23"
   },
