@@ -80,7 +80,7 @@ interface FilterSpec {
 }
 
 // Every filter here was checked with solved.ac's analyzer; ones whose meaning could not be
-// confirmed (two:, from:, in:, w@, c#) are left out.
+// confirmed (w@) are left out.
 const FILTER_GROUPS: [string, FilterSpec[]][] = [
   [
     "문제",
@@ -90,6 +90,8 @@ const FILTER_GROUPS: [string, FilterSpec[]][] = [
       { value: "id:", detail: "문제 번호. id:1000..2000" },
       { value: "source:", detail: "출처" },
       { value: "oj:", detail: "온라인 저지. oj:boj" },
+      { value: "in:", detail: "채점 사이트" },
+      { value: "from:", detail: "출처 또는 북마크 폴더" },
       { value: "%", detail: "문제 언어. %ko", aliases: ["lang:"] },
     ],
   ],
@@ -105,7 +107,7 @@ const FILTER_GROUPS: [string, FilterSpec[]][] = [
     [
       { value: "s#", detail: "푼 사람 수. s#1000..", aliases: ["solved:"] },
       { value: "t#", detail: "평균 시도. t#..2.5", aliases: ["average_try:"] },
-      { value: "v#", detail: "난이도 기여 수. v#10..", aliases: ["voted:"] },
+      { value: "v#", detail: "기여자 수. v#10..", aliases: ["c#", "voted:"] },
     ],
   ],
   [
@@ -116,6 +118,8 @@ const FILTER_GROUPS: [string, FilterSpec[]][] = [
       { value: "sprout:true ", detail: "새싹 문제" },
       { value: "solvable:true ", detail: "제출할 수 있는 문제" },
       { value: "sub:true ", detail: "서브태스크가 있는 문제" },
+      { value: "two:true ", detail: "투스텝 문제" },
+      { value: "warning:true ", detail: "레이팅 경고가 있는 문제", aliases: ["w?"] },
     ],
   ],
 ];

@@ -75,6 +75,8 @@ describe("completeFilter", () => {
       "id:",
       "source:",
       "oj:",
+      "in:",
+      "from:",
       "%",
       "@",
       "t@",
@@ -86,6 +88,8 @@ describe("completeFilter", () => {
       "sprout:true",
       "solvable:true",
       "sub:true",
+      "two:true",
+      "warning:true",
     ]);
     expect([...new Set(all.map((c) => c.group))]).toEqual(["문제", "사람", "수치", "속성"]);
   });
@@ -102,6 +106,8 @@ describe("completeFilter", () => {
     ]);
     expect(completeFilter("ti").map((c) => c.label)).toEqual(["*"]);
     expect(completeFilter("lang").map((c) => c.label)).toEqual(["%"]);
+    expect(completeFilter("c#").map((c) => c.label)).toEqual(["v#"]);
+    expect(completeFilter("w?").map((c) => c.label)).toEqual(["warning:true"]);
   });
 
   test("drops a filter once it is fully typed", () => {

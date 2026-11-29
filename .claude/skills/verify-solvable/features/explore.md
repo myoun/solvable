@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- `explore-guide` lists 16 filters under 문제, 사람, 수치, 속성 headings, scrolling within 320px, plus an operator footnote, wherever the cursor starts a new term. Typing narrows it, long names included (`ti` finds `*`); attribute filters insert `name:true `.
+- `explore-guide` lists 20 filters under 문제, 사람, 수치, 속성 headings, scrolling within 320px, plus an operator footnote, wherever the cursor starts a new term. Typing narrows it, long names included (`ti` finds `*`); attribute filters insert `name:true `.
 - `explore-complete` completes `#tag` (key, alias, or Korean name), `*tier`, handles after `@`, `s@`, `t@`, `solved_by:`, `tried_by:`, `source:` values, and language codes after `%` or `lang:`.
 - `explore-search` runs the query on Enter and writes `q`, `sort`, `direction`, `page` to the URL.
 - `explore-diagnostics` lists solved.ac's syntax errors and warnings in Korean under the controls.
