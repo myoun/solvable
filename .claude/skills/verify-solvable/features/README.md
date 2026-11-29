@@ -35,4 +35,5 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [solved.ac link](./solvedac-link.md) covers onboarding step 2: starting the solved.ac OAuth flow and the result messages after it.
 - [Login](./login.md) covers signing in with the owner's password on a device without a session.
 - [Explore](./explore.md) covers problem search: in-box filter guide, completion, Enter-only search, diagnostics, and the revoked-grant path.
+- [Problem](./problem.md) covers the problem page opened from explore: metadata, judge links, hidden tags, back link, and not-found.
 - [App shell](./app-shell.md) covers the sidebar, the mobile tab bar, the Solvable menu (theme, logout), and the four top-level pages.

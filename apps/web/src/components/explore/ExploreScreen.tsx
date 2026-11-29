@@ -1,19 +1,19 @@
-import { useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Check, Minus, X } from "lucide-react";
-import type { ProblemStatus, ProblemSummary, SearchDiagnostic } from "@solvable/core";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import type { ProblemSummary, SearchDiagnostic } from "@solvable/core";
 
 import {
   diagnosticMessage,
   problemSearchQuery,
   SearchError,
-  tagsQuery,
+  type SearchFailure,
   type ProblemSearch,
 } from "../../lib/explore";
-import { solvedacLinkQuery } from "../../lib/session";
-import { tierLabel } from "../../lib/query-syntax";
 import { useExplorePrefs } from "../../stores/explore";
 import { Page } from "../layout/Page/Page";
+import { StatusIcon, TagList, TierBadge } from "../problem/ProblemMarks";
+import { ReconnectButton } from "../problem/ReconnectButton";
 import { Button } from "../ui/Button/Button";
 import styles from "./ExploreScreen.module.css";
 import { QueryInput } from "./QueryInput";
@@ -27,12 +27,13 @@ const SORTS: [ProblemSearch["sort"], string][] = [
   ["average_try", "평균 시도"],
 ];
 
-const FAILURE_MESSAGE = {
+const FAILURE_MESSAGE: Record<SearchFailure, string> = {
   unlinked: "solved.ac 연결이 끊겼습니다.",
   too_long: "solved.ac는 앱 검색을 100자, 조건 8개까지 받습니다.",
+  not_found: "solved.ac에서 결과를 받지 못했습니다.",
   rate_limited: "solved.ac 요청 한도에 도달했습니다. 잠시 후 다시 검색하세요.",
   unavailable: "solved.ac에서 결과를 받지 못했습니다.",
-} as const;
+};
 
 export function ExploreScreen({ search }: { search: ProblemSearch | null }) {
   const navigate = useNavigate();
@@ -101,8 +102,6 @@ function TagToggle() {
 }
 
 function Results({ search, onPage }: { search: ProblemSearch; onPage: (page: number) => void }) {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const result = useQuery(problemSearchQuery(search));
 
   if (result.isPending) return <p className={styles.status}>검색 중…</p>;
@@ -111,17 +110,7 @@ function Results({ search, onPage }: { search: ProblemSearch; onPage: (page: num
     return (
       <div role="alert" className={styles.failure}>
         {FAILURE_MESSAGE[reason]}
-        {reason === "unlinked" && (
-          <Button
-            variant="secondary"
-            onClick={async () => {
-              queryClient.setQueryData(solvedacLinkQuery.queryKey, null);
-              await navigate({ to: "/onboarding" });
-            }}
-          >
-            다시 연결
-          </Button>
-        )}
+        {reason === "unlinked" && <ReconnectButton />}
       </div>
     );
   }
@@ -172,40 +161,25 @@ function Diagnostics({ query, diagnostics }: { query: string; diagnostics: Searc
   );
 }
 
-const STATUS: Record<NonNullable<ProblemStatus>, { label: string; icon: typeof Check }> = {
-  solved: { label: "해결", icon: Check },
-  partial: { label: "부분 해결", icon: Minus },
-  tried: { label: "시도", icon: X },
-};
-
 function ProblemRow({ problem }: { problem: ProblemSummary }) {
   const showTags = useExplorePrefs((s) => s.showTags);
-  const tags = useQuery({ ...tagsQuery, enabled: showTags });
-  const names = new Map(tags.data?.map((t) => [t.key, t.name]));
-  const status = problem.status ? STATUS[problem.status] : null;
 
   return (
-    <li className={styles.row}>
-      <span className={styles.statusIcon} data-status={problem.status ?? "none"}>
-        {status && <status.icon aria-label={status.label} />}
-      </span>
-      <span className={styles.tier} data-family={tierLabel(problem.level)[0]}>
-        {tierLabel(problem.level)}
-      </span>
-      <span className={styles.id}>{problem.problemId}</span>
-      <span className={styles.title}>
-        {problem.title}
-        {showTags && problem.tags.length > 0 && (
-          <span className={styles.tags}>
-            {problem.tags.map((key) => (
-              <span key={key} className={styles.tag}>
-                {names.get(key) ?? key}
-              </span>
-            ))}
-          </span>
-        )}
-      </span>
-      <span className={styles.solved}>{problem.solvedUserCount.toLocaleString()}명</span>
+    <li>
+      <Link
+        to="/problems/$problemId"
+        params={{ problemId: problem.problemId }}
+        className={styles.row}
+      >
+        <StatusIcon status={problem.status} />
+        <TierBadge level={problem.level} />
+        <span className={styles.id}>{problem.problemId}</span>
+        <span className={styles.title}>
+          {problem.title}
+          {showTags && <TagList tags={problem.tags} />}
+        </span>
+        <span className={styles.solved}>{problem.solvedUserCount.toLocaleString()}명</span>
+      </Link>
     </li>
   );
 }

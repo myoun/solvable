@@ -210,3 +210,10 @@ export function tierLabel(level: number): string {
   const family = TIER_LETTERS[Math.floor((level - 1) / 5)]!;
   return `${family}${5 - ((level - 1) % 5)}`;
 }
+
+/** solved.ac level 1–30 as "골드 5"; 0 is unrated. */
+export function tierName(level: number): string {
+  if (level < 1 || level > 30) return "난이도 미정";
+  const [, name] = TIER_FAMILIES[Math.floor((level - 1) / 5)]!;
+  return `${name} ${5 - ((level - 1) % 5)}`;
+}

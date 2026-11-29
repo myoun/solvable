@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import type {
+  ProblemDetail,
   ProblemSearchPage,
   ProblemSort,
   SearchSuggestion,
@@ -15,7 +16,7 @@ export interface ProblemSearch {
   page: number;
 }
 
-export type SearchFailure = "unlinked" | "too_long" | "rate_limited" | "unavailable";
+export type SearchFailure = "unlinked" | "too_long" | "not_found" | "rate_limited" | "unavailable";
 
 export class SearchError extends Error {
   readonly reason: SearchFailure;
@@ -32,6 +33,7 @@ async function getJson<T>(path: string, params: Record<string, string>): Promise
   const body = (await res.json().catch(() => ({}))) as { error?: string; status?: number };
   if (body.error === "solvedac_unlinked") throw new SearchError("unlinked");
   if (body.error === "query_too_long") throw new SearchError("too_long");
+  if (body.error === "not_found") throw new SearchError("not_found");
   if (body.status === 429) throw new SearchError("rate_limited");
   throw new SearchError("unavailable");
 }
@@ -48,6 +50,14 @@ export const problemSearchQuery = (search: ProblemSearch) =>
         direction: search.direction,
         page: String(search.page),
       }),
+  });
+
+export const problemQuery = (problemId: number) =>
+  queryOptions({
+    queryKey: ["problems", problemId],
+    staleTime: 5 * 60_000,
+    retry: false,
+    queryFn: () => getJson<ProblemDetail>(`/api/problems/${problemId}`, {}),
   });
 
 export const tagsQuery = queryOptions({

@@ -7,6 +7,7 @@ import {
   completeTag,
   completeTier,
   tierLabel,
+  tierName,
   tokenAt,
 } from "./query-syntax";
 
@@ -184,5 +185,16 @@ describe("tierLabel", () => {
     [0, "?"],
   ])("level %i is %s", (level, label) => {
     expect(tierLabel(level)).toBe(label);
+  });
+});
+
+describe("tierName", () => {
+  test.each([
+    [1, "브론즈 5"],
+    [15, "골드 1"],
+    [30, "루비 1"],
+    [0, "난이도 미정"],
+  ])("level %i is %s", (level, name) => {
+    expect(tierName(level)).toBe(name);
   });
 });

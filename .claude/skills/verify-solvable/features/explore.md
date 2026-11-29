@@ -1,6 +1,6 @@
 # Explore
 
-탐색 searches solved.ac problems with solved.ac's own query syntax. Focusing an empty spot in the query box lists the filters and operators; picking a filter inserts its prefix and its value completion follows (tags, tiers, handles, sources). It searches only on Enter, and keeps the query, sort, and page in the URL. Results list status, tier, number, title, and solver count; tags stay hidden until 태그 보기 is checked. Rows do nothing when clicked yet.
+탐색 searches solved.ac problems with solved.ac's own query syntax. Focusing an empty spot in the query box lists the filters and operators; picking a filter inserts its prefix and its value completion follows (tags, tiers, handles, sources). It searches only on Enter, and keeps the query, sort, and page in the URL. Results list status, tier, number, title, and solver count; tags stay hidden until 태그 보기 is checked. Choosing a row opens its problem page.
 
 ## Sub-features
 
