@@ -1,0 +1,21 @@
+{
+  "name": "@solvable/solvedac",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "gen": "pnpm --filter @solvable/openapi-gen exec node generate.mjs https://backstage.solved.ac/api/v4/openapi ../../packages/solvedac/src/schema.gen.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "~7.0.2"
+  }
+}
