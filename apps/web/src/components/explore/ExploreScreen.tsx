@@ -14,6 +14,7 @@ import { useExplorePrefs } from "../../stores/explore";
 import { Page } from "../layout/Page/Page";
 import { ReconnectButton } from "../problem/ReconnectButton";
 import styles from "./ExploreScreen.module.css";
+import { FilterBar } from "./FilterBar";
 import { QueryInput } from "./QueryInput";
 import { Pager, ResultList } from "./ResultList";
 import { SaveSearchButton } from "./SaveSearchButton";
@@ -50,35 +51,38 @@ export function ExploreScreen({ search }: { search: ProblemSearch | null }) {
         {search && <SaveSearchButton search={search} />}
       </div>
       <div className={styles.controls}>
-        <label className={styles.sort}>
-          정렬
-          <select
-            value={base.sort}
-            onChange={(e) =>
-              search && go({ ...search, sort: e.target.value as ProblemSearch["sort"], page: 1 })
-            }
+        <FilterBar query={base.q} onChange={(q) => go({ ...base, q, page: 1 })} />
+        <div className={styles.sortGroup}>
+          <label className={styles.sort}>
+            정렬
+            <select
+              value={base.sort}
+              onChange={(e) =>
+                search && go({ ...search, sort: e.target.value as ProblemSearch["sort"], page: 1 })
+              }
+              disabled={!search}
+            >
+              {SORTS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            className={styles.iconButton}
+            aria-label={base.direction === "asc" ? "오름차순" : "내림차순"}
             disabled={!search}
+            onClick={() =>
+              search &&
+              go({ ...search, direction: search.direction === "asc" ? "desc" : "asc", page: 1 })
+            }
           >
-            {SORTS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          className={styles.iconButton}
-          aria-label={base.direction === "asc" ? "오름차순" : "내림차순"}
-          disabled={!search}
-          onClick={() =>
-            search &&
-            go({ ...search, direction: search.direction === "asc" ? "desc" : "asc", page: 1 })
-          }
-        >
-          {base.direction === "asc" ? <ArrowUp aria-hidden /> : <ArrowDown aria-hidden />}
-        </button>
-        <TagToggle />
+            {base.direction === "asc" ? <ArrowUp aria-hidden /> : <ArrowDown aria-hidden />}
+          </button>
+          <TagToggle />
+        </div>
       </div>
       {search ? (
         <Results search={search} onPage={(page) => go({ ...search, page })} />

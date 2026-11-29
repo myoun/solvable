@@ -383,6 +383,12 @@ const BROWSER_ACTIONS = {
     await sleep(150);
     return { clicked: `${role} "${name}"`, url: page.url() };
   },
+  async select(page, _state, _args, { label, value }) {
+    const control = await controlByLabel(page, label);
+    const picked = await control.select(value);
+    await sleep(150);
+    return { label, selected: picked, url: page.url() };
+  },
   async hover(page, _state, _args, { role, name }) {
     await page.locator(roleSelector(role, name)).setTimeout(5_000).hover();
     return { hovered: `${role} "${name}"` };
