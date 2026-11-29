@@ -15,7 +15,7 @@ export interface ProblemSearch {
   page: number;
 }
 
-export type SearchFailure = "unlinked" | "rate_limited" | "unavailable";
+export type SearchFailure = "unlinked" | "too_long" | "rate_limited" | "unavailable";
 
 export class SearchError extends Error {
   readonly reason: SearchFailure;
@@ -31,6 +31,7 @@ async function getJson<T>(path: string, params: Record<string, string>): Promise
   if (res.ok) return res.json() as Promise<T>;
   const body = (await res.json().catch(() => ({}))) as { error?: string; status?: number };
   if (body.error === "solvedac_unlinked") throw new SearchError("unlinked");
+  if (body.error === "query_too_long") throw new SearchError("too_long");
   if (body.status === 429) throw new SearchError("rate_limited");
   throw new SearchError("unavailable");
 }

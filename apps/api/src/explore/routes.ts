@@ -13,7 +13,8 @@ import type { SolvedacPaths } from "@solvable/solvedac";
 
 import type { AppEnv } from "../app";
 import { requireUser } from "../auth/middleware";
-import { forgetLink, getAccessToken } from "../solvedac/links";
+import { forgetLink, getAccessToken, getLinkStatus } from "../solvedac/links";
+import { substituteViewer } from "./viewer";
 
 type SolvedacJson<P extends keyof SolvedacPaths> = SolvedacPaths[P] extends {
   get: { responses: { 200: { content: { "application/json": infer T } } } };
@@ -30,6 +31,8 @@ const MAX_QUERY_LENGTH = 1000;
 const MAX_SUGGEST_LENGTH = 100;
 
 class SolvedacTokenRejected extends Error {}
+
+class SolvedacQueryTooLong extends Error {}
 
 class SolvedacUnavailable extends Error {
   readonly status: number;
@@ -57,11 +60,10 @@ export function toProblemSummary(problem: SolvedacProblem): ProblemSummary {
   };
 }
 
-const isRejectedToken = (error: unknown) =>
-  typeof error === "object" &&
-  error !== null &&
-  "error" in error &&
-  (error as { error?: { code?: unknown } }).error?.code === "INVALID_TOKEN";
+const errorCode = (error: unknown) =>
+  typeof error === "object" && error !== null && "error" in error
+    ? (error as { error?: { code?: unknown } }).error?.code
+    : undefined;
 
 const oneOf = <T extends string>(options: readonly T[], value: string | undefined) =>
   options.find((o) => o === value);
@@ -78,16 +80,19 @@ export const exploreRoutes = new Hono<AppEnv>()
     }
 
     const token = await getAccessToken(c.env, c.var.user.id);
-    if (!token) return c.json({ error: "solvedac_unlinked" as const }, 409);
+    const link = token ? await getLinkStatus(c.env.db, c.var.user.id) : null;
+    if (!token || !link) return c.json({ error: "solvedac_unlinked" as const }, 409);
+    const viewer = substituteViewer(q, link.handle);
 
     const key = `problems:${c.var.user.id}:${sort}:${direction}:${page}:${q}`;
     try {
       const result = await c.env.cache.get(key, SEARCH_TTL_MS, async () => {
         const { data, error, response } = await c.env.solvedac.api.GET("/api/v4/problems", {
-          params: { query: { q, sort, direction, page } },
+          params: { query: { q: viewer.query, sort, direction, page } },
           headers: { authorization: `Bearer ${token}` },
         });
-        if (isRejectedToken(error)) throw new SolvedacTokenRejected();
+        if (errorCode(error) === "INVALID_TOKEN") throw new SolvedacTokenRejected();
+        if (errorCode(error) === "SIGN_IN_REQUIRED") throw new SolvedacQueryTooLong();
         if (!data) throw new SolvedacUnavailable(response.status);
         return {
           problems: data.problems.map(toProblemSummary),
@@ -95,8 +100,8 @@ export const exploreRoutes = new Hono<AppEnv>()
           page: data.page,
           pageSize: data.pageSize,
           diagnostics: (data.diagnostics ?? []).map(({ start, end, severity, code, message }) => ({
-            start,
-            end,
+            start: viewer.toOriginal(start),
+            end: viewer.toOriginal(end),
             severity,
             code,
             message,
@@ -105,6 +110,9 @@ export const exploreRoutes = new Hono<AppEnv>()
       });
       return c.json(result, 200);
     } catch (e) {
+      if (e instanceof SolvedacQueryTooLong) {
+        return c.json({ error: "query_too_long" as const }, 400);
+      }
       if (e instanceof SolvedacTokenRejected) {
         await forgetLink(c.env.db, c.var.user.id);
         return c.json({ error: "solvedac_unlinked" as const }, 409);

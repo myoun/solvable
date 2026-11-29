@@ -29,6 +29,7 @@ const SORTS: [ProblemSearch["sort"], string][] = [
 
 const FAILURE_MESSAGE = {
   unlinked: "solved.ac 연결이 끊겼습니다.",
+  too_long: "solved.ac는 앱 검색을 100자, 조건 8개까지 받습니다.",
   rate_limited: "solved.ac 요청 한도에 도달했습니다. 잠시 후 다시 검색하세요.",
   unavailable: "solved.ac에서 결과를 받지 못했습니다.",
 } as const;

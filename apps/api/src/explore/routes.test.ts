@@ -255,6 +255,55 @@ describe("GET /api/explore/problems", () => {
     expect(url.searchParams.get("direction")).toBe("asc");
   });
 
+  test("sends the owner's handle for me and $me, and maps diagnostics back", async () => {
+    const h = await harness({
+      "GET /api/v4/problems": (req) => {
+        const q = new URL(req.url).searchParams.get("q")!;
+        const at = q.indexOf("nope");
+        return Response.json(
+          searchPage({
+            diagnostics: [
+              {
+                start: at,
+                end: at + 4,
+                severity: "warning",
+                code: "unknown-tag",
+                messageKey: "k",
+                message: "no tag",
+              },
+            ],
+          }),
+        );
+      },
+    });
+
+    const res = await h.call(
+      `/api/explore/problems?q=${encodeURIComponent("-@$me t@me #nope")}`,
+      h.session,
+    );
+
+    const sent = new URL(h.server.requestsTo("GET", "/api/v4/problems")[0]!.url);
+    expect(sent.searchParams.get("q")).toBe("-@owner t@owner #nope");
+    const { diagnostics } = (await res.json()) as { diagnostics: { start: number; end: number }[] };
+    expect("-@$me t@me #nope".slice(diagnostics[0]!.start, diagnostics[0]!.end)).toBe("nope");
+  });
+
+  test("explains solved.ac's query length limit", async () => {
+    const h = await harness({
+      "GET /api/v4/problems": () =>
+        Response.json(
+          { error: { code: "SIGN_IN_REQUIRED", message: "too long", details: { limit: "terms" } } },
+          { status: 401 },
+        ),
+    });
+
+    const res = await h.call("/api/explore/problems", h.session);
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "query_too_long" });
+    expect(await ctx.db.select().from(solvedacLinks)).toHaveLength(1);
+  });
+
   test("forgets the link when solved.ac rejects the owner's token", async () => {
     const h = await harness({
       "GET /api/v4/problems": () =>
