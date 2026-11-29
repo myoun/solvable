@@ -34,20 +34,21 @@ Read-only. Run it first whenever anything looks off. It checks that each recorde
 
 Each command reconnects to the same Chrome tab, so state (page, cookies, typed values) carries across commands. Results print as one JSON line; failures print `error: <reason>` and exit `1`.
 
-| Command | Does |
-| --- | --- |
-| `browser goto <path> [--width W --height H]` | Opens `<webOrigin>/<path>`. Write app paths **without** a leading slash (`""` for the root, `setup`, `onboarding?solvedac=denied`). Width and height persist for the rest of the run (default 1280x800). |
-| `browser fill --label "<label>" --value "<text>"` | Finds the input whose visible `<label>` text matches exactly, selects all, deletes, types. Empty `--value` clears. |
-| `browser click --role <role> --name "<name>"` | Clicks by accessible role and name, for example `--role button --name "다음"`. |
-| `browser press <Key>` | Presses a key, for example `Enter`. |
-| `browser expect-text "<text>" [--timeout ms]` | Waits until the text is visible on the page; exit `1` if it never appears (default 5000 ms). |
-| `browser expect-url "<prefix>" [--timeout ms]` | Waits until the tab URL starts with the prefix, then prints the URL and its query. Use it after a click that navigates, since `click` returns after 150 ms. |
-| `browser rect --role <role> --name "<name>"` or `--label "<label>"` | Prints the element's `top`, `left`, `width`, `height`. Use it to prove layout stability. |
-| `browser theme <light\|dark\|system>` | Sets the stored theme and reloads. |
-| `browser clear-cookies` | Drops the session cookie, as if the owner opened Solvable on a new device. |
-| `browser screenshot <name>` | Saves `<evidenceDir>/<name>.png`. |
-| `browser aria <name>` | Saves the accessibility tree to `<evidenceDir>/<name>.aria.json`. |
-| `db "<SELECT or PRAGMA>"` | Read-only query against this run's database; prints rows as JSON. |
+| Command                                                             | Does                                                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `browser goto <path> [--width W --height H]`                        | Opens `<webOrigin>/<path>`. Write app paths **without** a leading slash (`""` for the root, `setup`, `onboarding?solvedac=denied`). Width and height persist for the rest of the run (default 1280x800).                                                    |
+| `browser fill --label "<label>" --value "<text>"`                   | Finds the input whose visible `<label>` text matches exactly, selects all, deletes, types. Empty `--value` clears.                                                                                                                                          |
+| `browser click --role <role> --name "<name>"`                       | Clicks by accessible role and name, for example `--role button --name "다음"`.                                                                                                                                                                              |
+| `browser press <Key>`                                               | Presses a key, for example `Enter`.                                                                                                                                                                                                                         |
+| `browser expect-text "<text>" [--timeout ms]`                       | Waits until the text is visible on the page; exit `1` if it never appears (default 5000 ms).                                                                                                                                                                |
+| `browser expect-url "<prefix>" [--timeout ms]`                      | Waits until the tab URL starts with the prefix, then prints the URL and its query. Use it after a click that navigates, since `click` returns after 150 ms.                                                                                                 |
+| `browser rect --role <role> --name "<name>"` or `--label "<label>"` | Prints the element's `top`, `left`, `width`, `height`. Use it to prove layout stability.                                                                                                                                                                    |
+| `browser theme <light\|dark\|system>`                               | Sets the stored theme and reloads.                                                                                                                                                                                                                          |
+| `browser clear-cookies`                                             | Drops the session cookie, as if the owner opened Solvable on a new device.                                                                                                                                                                                  |
+| `browser screenshot <name>`                                         | Saves `<evidenceDir>/<name>.png`.                                                                                                                                                                                                                           |
+| `browser aria <name>`                                               | Saves the accessibility tree to `<evidenceDir>/<name>.aria.json`.                                                                                                                                                                                           |
+| `db "<SELECT or PRAGMA>"`                                           | Read-only query against this run's database; prints rows as JSON.                                                                                                                                                                                           |
+| `fixture solvedac-link`                                             | Writes a placeholder solved.ac link for the owner so the guard opens the app. The only state the CLI writes directly, because real consent is out of reach (see the solved.ac feature). Its tokens are fake: anything that calls solved.ac with them fails. |
 
 Prefer labels and accessible names over CSS selectors. Password inputs have no ARIA role, which is why `fill` and `rect` take `--label`.
 

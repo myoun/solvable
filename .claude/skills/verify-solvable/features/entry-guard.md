@@ -26,6 +26,6 @@ Preconditions:
 
 ## Gotchas
 
-- `guard-app` needs a stored solved.ac link, which only real consent creates (see [solved.ac link](./solvedac-link.md)). Report it as not verified in a verification run.
+- `guard-app` needs a stored link. Create it with `V fixture solvedac-link --id <run>` after setup, then `goto` `setup`, `login`, `onboarding`: each lands on `/explore`.
 - The guard caches the session for the tab. After `clear-cookies`, navigate with `goto` (a full load), not an in-app click, so the guard reads the new state.
 - Paths are written without a leading slash; Git Bash rewrites `/login` into a Windows path.

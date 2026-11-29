@@ -424,6 +424,32 @@ async function db({ id, positionals: [sql] }) {
   }
 }
 
+// Real solved.ac consent cannot happen in a verification run (unregistered redirect URI,
+// Cloudflare challenge), so this writes the one row the entry guard reads. Its tokens are
+// not valid ciphertext: anything that calls solved.ac with them fails, by design.
+async function fixture({ id, positionals: [name] }) {
+  if (name !== "solvedac-link") fail('fixture takes "solvedac-link"');
+  const state = await loadState(id);
+  const { DatabaseSync } = await import("node:sqlite");
+  const conn = new DatabaseSync(state.dbPath);
+  try {
+    const owner = conn.prepare("select id from users limit 1").get();
+    if (!owner) fail("no owner yet; complete password setup through the screen first");
+    const later = (ms) => Date.now() + ms;
+    conn
+      .prepare(
+        `insert or replace into solvedac_links
+         (user_id, solvedac_id, handle, scope, access_token, access_expires_at, refresh_token, refresh_expires_at)
+         values (?, 1, 'verify-fixture', 'profile solves bookmarks bookmarks.write offline.access',
+                 'fixture', ?, 'fixture', ?)`,
+      )
+      .run(owner.id, later(3_600_000), later(90 * 86_400_000));
+    console.log(JSON.stringify({ fixture: name, handle: "verify-fixture" }));
+  } finally {
+    conn.close();
+  }
+}
+
 async function cleanup({ id }) {
   const state = await loadState(id);
   const runDir = join(RUNS, id);
@@ -466,10 +492,10 @@ const { positionals, values } = parseArgs({
 });
 
 const [command, ...rest] = positionals;
-const commands = { launch, doctor, browser: browserCommand, db, cleanup };
+const commands = { launch, doctor, browser: browserCommand, db, fixture, cleanup };
 if (!commands[command]) {
   fail(
-    `usage: cli.mjs <launch|doctor|browser|db|cleanup> [--id <run>] ...; see .claude/skills/verify-solvable/SKILL.md`,
+    `usage: cli.mjs <launch|doctor|browser|db|fixture|cleanup> [--id <run>] ...; see .claude/skills/verify-solvable/SKILL.md`,
   );
 }
 await commands[command]({ id: values.id, positionals: rest, values });

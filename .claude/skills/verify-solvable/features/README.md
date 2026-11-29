@@ -34,3 +34,4 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Password setup](./setup-password.md) covers onboarding step 1: creating the owner's password with live match feedback and validation.
 - [solved.ac link](./solvedac-link.md) covers onboarding step 2: starting the solved.ac OAuth flow and the result messages after it.
 - [Login](./login.md) covers signing in with the owner's password on a device without a session.
+- [App shell](./app-shell.md) covers the sidebar, the mobile tab bar, the Solvable menu (theme, logout), and the three top-level pages.
