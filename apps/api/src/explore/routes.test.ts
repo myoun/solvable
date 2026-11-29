@@ -255,6 +255,34 @@ describe("GET /api/explore/problems", () => {
     expect(url.searchParams.get("direction")).toBe("asc");
   });
 
+  test("forgets the link when solved.ac rejects the owner's token", async () => {
+    const h = await harness({
+      "GET /api/v4/problems": () =>
+        Response.json({ error: { code: "INVALID_TOKEN", message: "revoked" } }, { status: 401 }),
+    });
+
+    const res = await h.call("/api/explore/problems", h.session);
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ error: "solvedac_unlinked" });
+    expect(await ctx.db.select().from(solvedacLinks)).toHaveLength(0);
+  });
+
+  test("keeps the link when solved.ac rejects the app itself", async () => {
+    const h = await harness({
+      "GET /api/v4/problems": () =>
+        Response.json(
+          { error: { code: "INVALID_CLIENT", message: "Unknown or disabled API client." } },
+          { status: 401 },
+        ),
+    });
+
+    const res = await h.call("/api/explore/problems", h.session);
+
+    expect(res.status).toBe(502);
+    expect(await ctx.db.select().from(solvedacLinks)).toHaveLength(1);
+  });
+
   test("answers 409 when solved.ac is not linked", async () => {
     const h = await harness({}, false);
 

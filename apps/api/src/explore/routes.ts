@@ -13,7 +13,7 @@ import type { SolvedacPaths } from "@solvable/solvedac";
 
 import type { AppEnv } from "../app";
 import { requireUser } from "../auth/middleware";
-import { getAccessToken } from "../solvedac/links";
+import { forgetLink, getAccessToken } from "../solvedac/links";
 
 type SolvedacJson<P extends keyof SolvedacPaths> = SolvedacPaths[P] extends {
   get: { responses: { 200: { content: { "application/json": infer T } } } };
@@ -28,6 +28,8 @@ const SUGGEST_TTL_MS = 10 * 60_000;
 const TAGS_TTL_MS = 24 * 60 * 60_000;
 const MAX_QUERY_LENGTH = 1000;
 const MAX_SUGGEST_LENGTH = 100;
+
+class SolvedacTokenRejected extends Error {}
 
 class SolvedacUnavailable extends Error {
   readonly status: number;
@@ -55,6 +57,12 @@ export function toProblemSummary(problem: SolvedacProblem): ProblemSummary {
   };
 }
 
+const isRejectedToken = (error: unknown) =>
+  typeof error === "object" &&
+  error !== null &&
+  "error" in error &&
+  (error as { error?: { code?: unknown } }).error?.code === "INVALID_TOKEN";
+
 const oneOf = <T extends string>(options: readonly T[], value: string | undefined) =>
   options.find((o) => o === value);
 
@@ -75,10 +83,11 @@ export const exploreRoutes = new Hono<AppEnv>()
     const key = `problems:${c.var.user.id}:${sort}:${direction}:${page}:${q}`;
     try {
       const result = await c.env.cache.get(key, SEARCH_TTL_MS, async () => {
-        const { data, response } = await c.env.solvedac.api.GET("/api/v4/problems", {
+        const { data, error, response } = await c.env.solvedac.api.GET("/api/v4/problems", {
           params: { query: { q, sort, direction, page } },
           headers: { authorization: `Bearer ${token}` },
         });
+        if (isRejectedToken(error)) throw new SolvedacTokenRejected();
         if (!data) throw new SolvedacUnavailable(response.status);
         return {
           problems: data.problems.map(toProblemSummary),
@@ -96,6 +105,10 @@ export const exploreRoutes = new Hono<AppEnv>()
       });
       return c.json(result, 200);
     } catch (e) {
+      if (e instanceof SolvedacTokenRejected) {
+        await forgetLink(c.env.db, c.var.user.id);
+        return c.json({ error: "solvedac_unlinked" as const }, 409);
+      }
       if (e instanceof SolvedacUnavailable) {
         return c.json({ error: "solvedac_unavailable" as const, status: e.status }, 502);
       }

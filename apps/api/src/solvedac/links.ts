@@ -128,6 +128,11 @@ export async function getAccessToken(deps: LinkDeps, userId: string): Promise<st
   throw new Error("Timed out waiting for another solved.ac token refresh");
 }
 
+/** For a grant solved.ac already ended (the owner disconnected the app there): nothing to revoke. */
+export async function forgetLink(db: AppDB, userId: string): Promise<void> {
+  await db.delete(solvedacLinks).where(eq(solvedacLinks.userId, userId));
+}
+
 export async function unlink(deps: LinkDeps, userId: string): Promise<{ revoked: boolean }> {
   const { db, cipher } = deps;
   const [row] = await db
