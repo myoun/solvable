@@ -1,0 +1,12 @@
+{
+  "name": "@solvable/verify",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "solvable-verify": "./cli.mjs"
+  },
+  "devDependencies": {
+    "puppeteer-core": "25.19.0"
+  }
+}

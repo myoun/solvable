@@ -18,3 +18,9 @@ coverage/
 
 # Local runtime data (SQLite database)
 apps/api/data/
+
+# Verification runs and evidence (tools/verify)
+.verify/
+
+# Personal Claude Code settings
+.claude/settings.local.json
