@@ -15,3 +15,6 @@ dist/
 
 coverage/
 .tanstack/
+
+# Local runtime data (SQLite database)
+apps/api/data/

@@ -26,7 +26,7 @@ const OAUTH_COOKIE_PREFIX = "host";
 const OAUTH_COOKIE_MAX_AGE_S = 600;
 
 const finish = (c: Context<AppEnv>, result: SolvedacLinkResult) =>
-  c.redirect(`/?solvedac=${result}`, 302);
+  c.redirect(`/onboarding?solvedac=${result}`, 302);
 
 function clearOAuthCookie(c: Context<AppEnv>) {
   deleteCookie(c, OAUTH_COOKIE, { prefix: OAUTH_COOKIE_PREFIX, path: "/", secure: true });

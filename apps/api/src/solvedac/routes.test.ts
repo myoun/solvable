@@ -82,7 +82,7 @@ describe("GET /api/solvedac/authorize", () => {
 
     const res = await h.call("/api/solvedac/authorize");
 
-    expect(res.headers.get("location")).toBe("/?solvedac=signed_out");
+    expect(res.headers.get("location")).toBe("/onboarding?solvedac=signed_out");
     expect(setCookieFor(res, "__Host-solvedac-oauth")).toBeUndefined();
   });
 });
@@ -97,7 +97,7 @@ describe("GET /api/solvedac/callback", () => {
       { cookies: [h.session, oauthCookie] },
     );
 
-    expect(res.headers.get("location")).toBe("/?solvedac=linked");
+    expect(res.headers.get("location")).toBe("/onboarding?solvedac=linked");
     expect(setCookieFor(res, "__Host-solvedac-oauth")).toContain("Max-Age=0");
 
     const [tokenRequest] = h.server.requestsTo("POST", "/api/v4/oauth/token");
@@ -126,7 +126,7 @@ describe("GET /api/solvedac/callback", () => {
       cookies: [h.session, oauthCookie],
     });
 
-    expect(res.headers.get("location")).toBe("/?solvedac=invalid_state");
+    expect(res.headers.get("location")).toBe("/onboarding?solvedac=invalid_state");
     expect(h.server.requests).toHaveLength(0);
   });
 
@@ -139,7 +139,7 @@ describe("GET /api/solvedac/callback", () => {
       { cookies: [h.session] },
     );
 
-    expect(res.headers.get("location")).toBe("/?solvedac=invalid_state");
+    expect(res.headers.get("location")).toBe("/onboarding?solvedac=invalid_state");
     expect(h.server.requests).toHaveLength(0);
   });
 
@@ -152,7 +152,7 @@ describe("GET /api/solvedac/callback", () => {
       { cookies: [h.session, oauthCookie] },
     );
 
-    expect(res.headers.get("location")).toBe("/?solvedac=denied");
+    expect(res.headers.get("location")).toBe("/onboarding?solvedac=denied");
   });
 
   test.each([
@@ -191,7 +191,7 @@ describe("GET /api/solvedac/callback", () => {
       { cookies: [h.session, oauthCookie] },
     );
 
-    expect(res.headers.get("location")).toBe("/?solvedac=failed");
+    expect(res.headers.get("location")).toBe("/onboarding?solvedac=failed");
     expect(await ctx.db.select().from(solvedacLinks)).toHaveLength(0);
   });
 
@@ -204,7 +204,7 @@ describe("GET /api/solvedac/callback", () => {
       { cookies: [oauthCookie] },
     );
 
-    expect(res.headers.get("location")).toBe("/?solvedac=signed_out");
+    expect(res.headers.get("location")).toBe("/onboarding?solvedac=signed_out");
     expect(setCookieFor(res, "__Host-solvedac-oauth")).toContain("Max-Age=0");
     expect(h.server.requests).toHaveLength(0);
   });

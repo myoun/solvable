@@ -10,6 +10,9 @@ html {
 
   color: var(--color-text-primary);
   background: var(--color-bg-app);
+
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 body {

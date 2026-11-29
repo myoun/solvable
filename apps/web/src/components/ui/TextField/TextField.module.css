@@ -1,0 +1,98 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.label {
+  color: var(--color-text-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+}
+
+.controlRow {
+  position: relative;
+  display: flex;
+}
+
+.control {
+  flex: 1;
+  min-width: 0;
+  height: var(--field-height, var(--control-lg));
+  padding-inline: var(--space-3);
+
+  color: var(--color-text-primary);
+  background: var(--color-bg-input);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+
+  font: inherit;
+  font-size: var(--field-font-size, var(--text-md));
+
+  transition: border-color var(--duration-normal);
+}
+
+.control:hover {
+  border-color: var(--color-text-muted);
+}
+
+.control:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -1px;
+  border-color: transparent;
+}
+
+.control[data-invalid] {
+  border-color: var(--color-danger);
+}
+
+.controlRow:has(.reveal) .control {
+  padding-inline-end: var(--field-height, var(--control-lg));
+}
+
+.reveal {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--field-height, var(--control-lg));
+
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+}
+
+.reveal:hover {
+  color: var(--color-text-primary);
+}
+
+.reveal svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+}
+
+.message {
+  display: grid;
+  min-height: calc(var(--text-sm) * var(--leading-normal));
+  font-size: var(--text-sm);
+}
+
+.message > * {
+  grid-area: 1 / 1;
+}
+
+.description {
+  color: var(--color-text-secondary);
+}
+
+.field[data-invalid] .description {
+  visibility: hidden;
+}
+
+.error {
+  color: var(--color-danger);
+}
