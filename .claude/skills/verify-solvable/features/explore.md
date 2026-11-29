@@ -1,6 +1,6 @@
 # Explore
 
-탐색 searches solved.ac problems with solved.ac's own query syntax. Focusing an empty spot in the query box lists the filters and operators; picking a filter inserts its prefix and its value completion follows (tags, tiers, handles, sources). It searches only on Enter, and keeps the query, sort, and page in the URL. Results list status, tier, number, title, and solver count; tags stay hidden until 태그 보기 is checked. Choosing a row opens its problem page.
+탐색 searches solved.ac problems with solved.ac's own query syntax. Focusing an empty spot in the query box lists the filters and operators; picking a filter inserts its prefix and its value completion follows (tags, tiers, handles, sources). It searches only on Enter, and keeps the query, sort, and page in the URL. Results show a count, then two-line rows (title; number, tier name, solver count; the contest source on its own line), with tags hidden until 태그 보기 or the row's tag button, and numbered pages. Choosing a row opens its problem page.
 
 ## Sub-features
 
@@ -12,7 +12,7 @@
 - `explore-save` saves the current search under a name from the `저장` button; a saved search shows its name there instead.
 - `explore-saved` lists saved searches under 탐색 in the sidebar and on the empty explore page; each opens its search, and the sidebar `⋯` menu renames (Enter saves, Escape cancels) or deletes it. Saved searches live in the server-side setting `explore.savedSearches`.
 - `explore-unlinked` explains a revoked solved.ac grant, forgets the link, and offers `다시 연결`.
-- `explore-results` lists 50 problems a page with 이전 and 다음 (needs a real solved.ac token).
+- `explore-results` lists 50 problems a page as two-line rows with a total count and numbered pages; each row's tag button reveals only its tags. Try `explore?q=*g+%23dfs&sort=solved&direction=desc&page=1` (374 problems, sources on some rows).
 
 ## How to get to it (user POV)
 

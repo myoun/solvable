@@ -30,10 +30,22 @@ export function StatusIcon({
   );
 }
 
-export function TierBadge({ level, withName = false }: { level: number; withName?: boolean }) {
+export function TierBadge({
+  level,
+  withName = false,
+  boxed = false,
+}: {
+  level: number;
+  withName?: boolean;
+  boxed?: boolean;
+}) {
   const label = tierLabel(level);
   return (
-    <span className={styles.tier} data-family={label[0]} title={tierName(level)}>
+    <span
+      className={boxed ? `${styles.tier} ${styles.boxed}` : styles.tier}
+      data-family={label[0]}
+      title={tierName(level)}
+    >
       {withName ? tierName(level) : label}
     </span>
   );

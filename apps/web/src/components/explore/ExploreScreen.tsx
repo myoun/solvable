@@ -1,7 +1,7 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import type { ProblemSummary, SearchDiagnostic } from "@solvable/core";
+import type { SearchDiagnostic } from "@solvable/core";
 
 import {
   diagnosticMessage,
@@ -12,11 +12,10 @@ import {
 } from "../../lib/explore";
 import { useExplorePrefs } from "../../stores/explore";
 import { Page } from "../layout/Page/Page";
-import { StatusIcon, TagList, TierBadge } from "../problem/ProblemMarks";
 import { ReconnectButton } from "../problem/ReconnectButton";
-import { Button } from "../ui/Button/Button";
 import styles from "./ExploreScreen.module.css";
 import { QueryInput } from "./QueryInput";
+import { Pager, ResultList } from "./ResultList";
 import { SaveSearchButton } from "./SaveSearchButton";
 import { SavedSearchList } from "./SavedSearchList";
 
@@ -116,34 +115,13 @@ function Results({ search, onPage }: { search: ProblemSearch; onPage: (page: num
   }
 
   const { problems, total, page, pageSize, diagnostics } = result.data;
-  const first = (page - 1) * pageSize + 1;
-  const last = first + problems.length - 1;
 
   return (
     <>
       <Diagnostics query={search.q} diagnostics={diagnostics} />
-      {problems.length === 0 ? (
-        <p className={styles.status}>결과 없음</p>
-      ) : (
-        <ol className={styles.list}>
-          {problems.map((p) => (
-            <ProblemRow key={p.problemId} problem={p} />
-          ))}
-        </ol>
-      )}
-      {total > 0 && (
-        <nav aria-label="페이지" className={styles.pager}>
-          <span className={styles.range}>
-            {first.toLocaleString()}–{last.toLocaleString()} / {total.toLocaleString()}
-          </span>
-          <Button disabled={page <= 1} onClick={() => onPage(page - 1)}>
-            이전
-          </Button>
-          <Button disabled={last >= total} onClick={() => onPage(page + 1)}>
-            다음
-          </Button>
-        </nav>
-      )}
+      <p className={styles.count}>{total.toLocaleString()}문제</p>
+      {problems.length > 0 && <ResultList problems={problems} />}
+      <Pager page={page} pages={Math.ceil(total / pageSize)} onPage={onPage} />
     </>
   );
 }
@@ -158,28 +136,5 @@ function Diagnostics({ query, diagnostics }: { query: string; diagnostics: Searc
         </li>
       ))}
     </ul>
-  );
-}
-
-function ProblemRow({ problem }: { problem: ProblemSummary }) {
-  const showTags = useExplorePrefs((s) => s.showTags);
-
-  return (
-    <li>
-      <Link
-        to="/problems/$problemId"
-        params={{ problemId: problem.problemId }}
-        className={styles.row}
-      >
-        <StatusIcon status={problem.status} />
-        <TierBadge level={problem.level} />
-        <span className={styles.id}>{problem.problemId}</span>
-        <span className={styles.title}>
-          {problem.title}
-          {showTags && <TagList tags={problem.tags} />}
-        </span>
-        <span className={styles.solved}>{problem.solvedUserCount.toLocaleString()}명</span>
-      </Link>
-    </li>
   );
 }
