@@ -11,6 +11,8 @@ export interface ProblemSummary {
   solvedUserCount: number;
   tags: string[];
   status: ProblemStatus;
+  /** The first contest the problem appeared in, if any. */
+  source: string | null;
 }
 
 export interface SearchDiagnostic {

@@ -62,6 +62,7 @@ export function toProblemSummary(problem: SolvedacProblem): ProblemSummary {
     solvedUserCount: problem.solvedUserCount,
     tags: problem.tags.filter((t) => !t.isMeta).map((t) => t.key),
     status: problem.userStatus,
+    source: problem.contests[0]?.name ?? null,
   };
 }
 

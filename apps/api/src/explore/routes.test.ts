@@ -125,6 +125,7 @@ describe("GET /api/explore/problems", () => {
           solvedUserCount: 300000,
           tags: ["math"],
           status: "solved",
+          source: null,
         },
       ],
       total: 1,
