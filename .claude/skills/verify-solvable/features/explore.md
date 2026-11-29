@@ -8,6 +8,7 @@
 - `explore-complete` completes `#tag` (key, alias, or Korean name), `*tier`, `@handle` or `s@handle`, and `source:`.
 - `explore-search` runs the query on Enter and writes `q`, `sort`, `direction`, `page` to the URL.
 - `explore-diagnostics` lists solved.ac's syntax errors and warnings in Korean under the controls.
+- `explore-last` reopens the last search when 탐색 is chosen in the sidebar or tab bar; typing `/explore` opens it empty.
 - `explore-unlinked` explains a revoked solved.ac grant, forgets the link, and offers `다시 연결`.
 - `explore-results` lists 50 problems a page with 이전 and 다음 (needs a real solved.ac token).
 

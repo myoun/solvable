@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { ExploreScreen } from "../../components/explore/ExploreScreen";
 import type { ProblemSearch } from "../../lib/explore";
+import { useExplorePrefs } from "../../stores/explore";
 
 const SORTS = ["id", "level", "solved", "average_try"] as const;
 
@@ -21,6 +23,12 @@ export const Route = createFileRoute("/_app/explore")({
       q === undefined
         ? null
         : { q, sort: sort ?? "id", direction: direction ?? "asc", page: page ?? 1 };
+    const setLastSearch = useExplorePrefs((s) => s.setLastSearch);
+    useEffect(() => {
+      if (q !== undefined) {
+        setLastSearch({ q, sort: sort ?? "id", direction: direction ?? "asc", page: page ?? 1 });
+      }
+    }, [q, sort, direction, page, setLastSearch]);
     return <ExploreScreen search={search} />;
   },
 });
