@@ -1,6 +1,6 @@
 import type { SuggestTopic, TagInfo } from "@solvable/core";
 
-export type CompletionKind = "filter" | "tag" | "tier" | SuggestTopic;
+export type CompletionKind = "filter" | "tag" | "tier" | "lang" | SuggestTopic;
 
 export interface CompletionToken {
   kind: CompletionKind;
@@ -14,14 +14,25 @@ export interface Completion {
   value: string;
   label: string;
   detail: string | null;
+  /** Heading the completion is listed under, for filters. */
+  group?: string;
 }
 
+// Longer prefixes first, so `s@` wins over `@`. Handle completion serves both solvers and
+// triers, since it only suggests handles.
 const PREFIXES: [string, CompletionKind][] = [
+  ["solved_by:", "solved_by"],
+  ["tried_by:", "solved_by"],
   ["source:", "source"],
+  ["tier:", "tier"],
+  ["tag:", "tag"],
+  ["lang:", "lang"],
   ["s@", "solved_by"],
+  ["t@", "solved_by"],
   ["@", "solved_by"],
   ["#", "tag"],
   ["*", "tier"],
+  ["%", "lang"],
 ];
 
 const TOKEN_BREAK = /[\s()|&]/;
@@ -61,18 +72,84 @@ export function applyCompletion(
   };
 }
 
-const FILTERS: Completion[] = [
-  { value: "#", label: "#", detail: "알고리즘 태그" },
-  { value: "*", label: "*", detail: "난이도. *g5..g1, *g" },
-  { value: "s#", label: "s#", detail: "푼 사람 수. s#1000.." },
-  { value: "@", label: "@", detail: "푼 사용자. @$me는 나" },
-  { value: "lang:", label: "lang:", detail: "언어. lang:ko" },
-  { value: "source:", label: "source:", detail: "출처" },
+interface FilterSpec {
+  value: string;
+  detail: string;
+  /** Long names that mean the same filter, matched while typing. */
+  aliases?: string[];
+}
+
+// Every filter here was checked with solved.ac's analyzer; ones whose meaning could not be
+// confirmed (two:, from:, in:, w@, c#) are left out.
+const FILTER_GROUPS: [string, FilterSpec[]][] = [
+  [
+    "문제",
+    [
+      { value: "#", detail: "알고리즘 태그", aliases: ["tag:"] },
+      { value: "*", detail: "난이도. *g5..g1, *g", aliases: ["tier:"] },
+      { value: "id:", detail: "문제 번호. id:1000..2000" },
+      { value: "source:", detail: "출처" },
+      { value: "oj:", detail: "온라인 저지. oj:boj" },
+      { value: "%", detail: "문제 언어. %ko", aliases: ["lang:"] },
+    ],
+  ],
+  [
+    "사람",
+    [
+      { value: "@", detail: "푼 사용자. @me는 나", aliases: ["s@", "solved_by:"] },
+      { value: "t@", detail: "시도한 사용자", aliases: ["tried_by:"] },
+    ],
+  ],
+  [
+    "수치",
+    [
+      { value: "s#", detail: "푼 사람 수. s#1000..", aliases: ["solved:"] },
+      { value: "t#", detail: "평균 시도. t#..2.5", aliases: ["average_try:"] },
+      { value: "v#", detail: "난이도 기여 수. v#10..", aliases: ["voted:"] },
+    ],
+  ],
+  [
+    "속성",
+    [
+      { value: "rated:true ", detail: "레이팅에 반영되는 문제" },
+      { value: "standard:true ", detail: "표준 문제" },
+      { value: "sprout:true ", detail: "새싹 문제" },
+      { value: "solvable:true ", detail: "제출할 수 있는 문제" },
+      { value: "sub:true ", detail: "서브태스크가 있는 문제" },
+    ],
+  ],
 ];
+
+const FILTERS: Completion[] = FILTER_GROUPS.flatMap(([group, specs]) =>
+  specs.map((spec) => ({
+    value: spec.value,
+    label: spec.value.trim(),
+    detail: spec.detail,
+    group,
+  })),
+);
+const ALIASES = new Map(
+  FILTER_GROUPS.flatMap(([, specs]) => specs.map((spec) => [spec.value, spec.aliases ?? []])),
+);
 
 export function completeFilter(value: string): Completion[] {
   const v = value.toLowerCase();
-  return FILTERS.filter((f) => f.value.startsWith(v) && f.value !== v);
+  return FILTERS.filter((f) => {
+    if (f.value === v || f.value.trim() === v) return false;
+    return [f.value, ...(ALIASES.get(f.value) ?? [])].some((name) => name.startsWith(v));
+  });
+}
+
+const LANGUAGES: Completion[] = [
+  { value: "ko", label: "ko", detail: "한국어" },
+  { value: "en", label: "en", detail: "영어" },
+  { value: "ja", label: "ja", detail: "일본어" },
+  { value: "pl", label: "pl", detail: "폴란드어" },
+];
+
+export function completeLang(value: string): Completion[] {
+  const v = value.toLowerCase();
+  return LANGUAGES.filter((l) => l.value.startsWith(v) && l.value !== v);
 }
 
 const TIER_FAMILIES = [

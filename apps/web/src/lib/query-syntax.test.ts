@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   applyCompletion,
   completeFilter,
+  completeLang,
   completeTag,
   completeTier,
   tierLabel,
@@ -33,7 +34,7 @@ describe("tokenAt", () => {
     ["^", { kind: "filter", value: "", start: 0, end: 0 }],
     ["#dp ^", { kind: "filter", value: "", start: 4, end: 4 }],
     ["*g -s^", { kind: "filter", value: "s", start: 4, end: 5 }],
-    ["lang:k^", { kind: "filter", value: "lang:k", start: 0, end: 6 }],
+    ["oj:b^", { kind: "filter", value: "oj:b", start: 0, end: 4 }],
   ] as const)("%p completes a filter: %o", (query, token) => {
     expect(at(query)).toEqual(token);
   });
@@ -65,21 +66,66 @@ describe("applyCompletion", () => {
 });
 
 describe("completeFilter", () => {
-  test("lists every filter in an empty word", () => {
-    expect(completeFilter("").map((c) => c.value)).toEqual([
+  test("lists every filter, grouped, in an empty word", () => {
+    const all = completeFilter("");
+
+    expect(all.map((c) => c.label)).toEqual([
       "#",
       "*",
-      "s#",
-      "@",
-      "lang:",
+      "id:",
       "source:",
+      "oj:",
+      "%",
+      "@",
+      "t@",
+      "s#",
+      "t#",
+      "v#",
+      "rated:true",
+      "standard:true",
+      "sprout:true",
+      "solvable:true",
+      "sub:true",
     ]);
+    expect([...new Set(all.map((c) => c.group))]).toEqual(["문제", "사람", "수치", "속성"]);
   });
 
-  test("narrows by what was typed and drops a finished prefix", () => {
-    expect(completeFilter("s").map((c) => c.value)).toEqual(["s#", "source:"]);
-    expect(completeFilter("lang:").map((c) => c.value)).toEqual([]);
+  test("narrows by what was typed, including long filter names", () => {
+    expect(completeFilter("s").map((c) => c.label)).toEqual([
+      "source:",
+      "@",
+      "s#",
+      "standard:true",
+      "sprout:true",
+      "solvable:true",
+      "sub:true",
+    ]);
+    expect(completeFilter("ti").map((c) => c.label)).toEqual(["*"]);
+    expect(completeFilter("lang").map((c) => c.label)).toEqual(["%"]);
+  });
+
+  test("drops a filter once it is fully typed", () => {
+    expect(completeFilter("oj:")).toEqual([]);
+    expect(completeFilter("rated:true")).toEqual([]);
     expect(completeFilter("dp")).toEqual([]);
+  });
+
+  test("inserts an attribute filter with its value and a space", () => {
+    const rated = completeFilter("ra")[0]!;
+    const token = tokenAt("*g ra", 5)!;
+
+    expect(applyCompletion("*g ra", token, rated.value)).toEqual({
+      query: "*g rated:true ",
+      cursor: 14,
+    });
+  });
+});
+
+describe("completeLang", () => {
+  test("offers language codes", () => {
+    expect(completeLang("").map((c) => c.value)).toEqual(["ko", "en", "ja", "pl"]);
+    expect(tokenAt("%k", 2)).toEqual({ kind: "lang", value: "k", start: 1, end: 2 });
+    expect(tokenAt("lang:e", 6)).toEqual({ kind: "lang", value: "e", start: 5, end: 6 });
   });
 });
 

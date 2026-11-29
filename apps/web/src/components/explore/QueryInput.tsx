@@ -6,6 +6,7 @@ import { suggestionsQuery, tagsQuery } from "../../lib/explore";
 import {
   applyCompletion,
   completeFilter,
+  completeLang,
   completeTag,
   completeTier,
   tokenAt,
@@ -42,10 +43,24 @@ function useCompletions(token: CompletionToken | null): Completion[] {
   if (token.kind === "filter") return completeFilter(token.value);
   if (token.kind === "tag") return completeTag(tags.data ?? [], token.value);
   if (token.kind === "tier") return completeTier(token.value);
+  if (token.kind === "lang") return completeLang(token.value);
   if (!remoteKey || remoteKey !== `${token.kind}\n${token.value}`) return [];
   return (suggestions.data ?? [])
     .slice(0, 8)
     .map((s) => ({ value: s.value, label: s.value, detail: s.detail }));
+}
+
+function groupsOf(completions: Completion[]) {
+  const groups: {
+    group: string | undefined;
+    items: { completion: Completion; index: number }[];
+  }[] = [];
+  completions.forEach((completion, index) => {
+    const last = groups.at(-1);
+    if (last && last.group === completion.group) last.items.push({ completion, index });
+    else groups.push({ group: completion.group, items: [{ completion, index }] });
+  });
+  return groups;
 }
 
 interface QueryInputProps {
@@ -74,6 +89,11 @@ export function QueryInput({ initialQuery, onSubmit }: QueryInputProps) {
   const open = !dismissed && completions.length > 0;
   const activeIndex = Math.min(active, completions.length - 1);
   const showingFilters = token?.kind === "filter";
+
+  useEffect(() => {
+    if (open)
+      document.getElementById(`${listId}-${activeIndex}`)?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex, listId]);
 
   function track(input: HTMLInputElement) {
     setCursor(input.selectionStart === input.selectionEnd ? input.selectionStart : null);
@@ -149,31 +169,44 @@ export function QueryInput({ initialQuery, onSubmit }: QueryInputProps) {
         onKeyDown={onKeyDown}
       />
       <div className={styles.dropdown} hidden={!open}>
-        <ul
+        <div
           id={listId}
           role="listbox"
           aria-label={showingFilters ? "필터" : "자동 완성"}
           className={styles.list}
+          data-filters={showingFilters || undefined}
         >
           {open &&
-            completions.map((c, i) => (
-              <li
-                key={c.value}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={i === activeIndex}
-                className={styles.option}
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  accept(c);
-                }}
-                onMouseEnter={() => setActive(i)}
-              >
-                <span className={styles.value}>{c.label}</span>
-                {c.detail && <span className={styles.detail}>{c.detail}</span>}
-              </li>
-            ))}
-        </ul>
+            groupsOf(completions).map(({ group, items }) => {
+              const options = items.map(({ completion: c, index: i }) => (
+                <div
+                  key={c.value}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === activeIndex}
+                  className={styles.option}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    accept(c);
+                  }}
+                  onMouseEnter={() => setActive(i)}
+                >
+                  <span className={styles.value}>{c.label}</span>
+                  {c.detail && <span className={styles.detail}>{c.detail}</span>}
+                </div>
+              ));
+              if (!group) return options;
+              const headingId = `${listId}-group-${group}`;
+              return (
+                <div key={group} role="group" aria-labelledby={headingId}>
+                  <div id={headingId} role="presentation" className={styles.groupLabel}>
+                    {group}
+                  </div>
+                  {options}
+                </div>
+              );
+            })}
+        </div>
         {showingFilters && (
           <p className={styles.operators}>
             <span>공백 그리고</span>
