@@ -2,6 +2,7 @@ import { createSolvedacClient, type Fetch } from "@solvable/solvedac";
 
 import type { AppEnv } from "../app";
 import type { AppDB } from "../db/client";
+import { TtlCache } from "../explore/cache";
 import { createTokenCipher } from "../solvedac/cipher";
 
 export const TEST_REDIRECT_URI = "http://localhost/api/solvedac/callback";
@@ -47,5 +48,6 @@ export async function testBindings(db: AppDB, fetch: Fetch): Promise<AppEnv["Bin
     cipher: await createTokenCipher("test-secret-that-is-at-least-32-chars"),
     solvedac: createSolvedacClient({ clientId: "cid", clientSecret: "csecret", fetch }),
     solvedacRedirectUri: TEST_REDIRECT_URI,
+    cache: new TtlCache(),
   };
 }

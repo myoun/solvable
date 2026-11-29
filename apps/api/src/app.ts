@@ -7,6 +7,8 @@ import type { SolvedacClient } from "@solvable/solvedac";
 
 import { authRoutes } from "./auth/routes";
 import type { AppDB } from "./db/client";
+import type { TtlCache } from "./explore/cache";
+import { exploreRoutes } from "./explore/routes";
 import type { TokenCipher } from "./solvedac/cipher";
 import { solvedacRoutes } from "./solvedac/routes";
 
@@ -16,6 +18,7 @@ export type AppEnv = {
     cipher: TokenCipher;
     solvedac: SolvedacClient;
     solvedacRedirectUri: string;
+    cache: TtlCache;
   };
 };
 
@@ -29,7 +32,8 @@ const app = new Hono<AppEnv>()
     });
   })
   .route("/api", authRoutes)
-  .route("/api", solvedacRoutes);
+  .route("/api", solvedacRoutes)
+  .route("/api", exploreRoutes);
 
 export type AppType = typeof app;
 export default app;

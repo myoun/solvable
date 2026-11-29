@@ -2,6 +2,7 @@ import { createSolvedacClient } from "@solvable/solvedac";
 
 import app, { type AppEnv } from "./app";
 import { openMigratedBunDb } from "./db/bun";
+import { TtlCache } from "./explore/cache";
 import { createTokenCipher } from "./solvedac/cipher";
 
 function requireEnv(name: string): string {
@@ -30,6 +31,7 @@ const bindings: AppEnv["Bindings"] = {
     clientSecret: env.solvedacClientSecret,
   }),
   solvedacRedirectUri: env.solvedacRedirectUri,
+  cache: new TtlCache(),
 };
 
 const server = Bun.serve({
