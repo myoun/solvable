@@ -1,6 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp } from "lucide-react";
 import type { SearchDiagnostic } from "@solvable/core";
 
 import {
@@ -10,22 +9,15 @@ import {
   type SearchFailure,
   type ProblemSearch,
 } from "../../lib/explore";
-import { useExplorePrefs } from "../../stores/explore";
 import { Page } from "../layout/Page/Page";
 import { ReconnectButton } from "../problem/ReconnectButton";
 import styles from "./ExploreScreen.module.css";
+import { DisplayMenu } from "./DisplayMenu";
 import { FilterBar } from "./FilterBar";
 import { QueryInput } from "./QueryInput";
 import { Pager, ResultList } from "./ResultList";
 import { SaveSearchButton } from "./SaveSearchButton";
 import { SavedSearchList } from "./SavedSearchList";
-
-const SORTS: [ProblemSearch["sort"], string][] = [
-  ["id", "번호"],
-  ["level", "난이도"],
-  ["solved", "푼 사람"],
-  ["average_try", "평균 시도"],
-];
 
 const FAILURE_MESSAGE: Record<SearchFailure, string> = {
   unlinked: "solved.ac 연결이 끊겼습니다.",
@@ -53,35 +45,11 @@ export function ExploreScreen({ search }: { search: ProblemSearch | null }) {
       <div className={styles.controls}>
         <FilterBar query={base.q} onChange={(q) => go({ ...base, q, page: 1 })} />
         <div className={styles.sortGroup}>
-          <label className={styles.sort}>
-            정렬
-            <select
-              value={base.sort}
-              onChange={(e) =>
-                search && go({ ...search, sort: e.target.value as ProblemSearch["sort"], page: 1 })
-              }
-              disabled={!search}
-            >
-              {SORTS.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className={styles.iconButton}
-            aria-label={base.direction === "asc" ? "오름차순" : "내림차순"}
-            disabled={!search}
-            onClick={() =>
-              search &&
-              go({ ...search, direction: search.direction === "asc" ? "desc" : "asc", page: 1 })
-            }
-          >
-            {base.direction === "asc" ? <ArrowUp aria-hidden /> : <ArrowDown aria-hidden />}
-          </button>
-          <TagToggle />
+          <DisplayMenu
+            sort={base.sort}
+            direction={base.direction}
+            onSort={(sort, direction) => go({ ...base, sort, direction, page: 1 })}
+          />
         </div>
       </div>
       {search ? (
@@ -90,17 +58,6 @@ export function ExploreScreen({ search }: { search: ProblemSearch | null }) {
         <SavedSearchList />
       )}
     </Page>
-  );
-}
-
-function TagToggle() {
-  const showTags = useExplorePrefs((s) => s.showTags);
-  const setShowTags = useExplorePrefs((s) => s.setShowTags);
-  return (
-    <label className={styles.toggle}>
-      <input type="checkbox" checked={showTags} onChange={(e) => setShowTags(e.target.checked)} />
-      태그 보기
-    </label>
   );
 }
 

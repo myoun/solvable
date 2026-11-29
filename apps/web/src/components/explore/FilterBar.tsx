@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { ChevronDown } from "lucide-react";
 
@@ -11,6 +11,7 @@ import {
   type TierRange,
 } from "../../lib/query-filters";
 import { tierName } from "../../lib/query-syntax";
+import { Select } from "../ui/Select/Select";
 import styles from "./FilterBar.module.css";
 
 const FLAGS: [Flag, string][] = [
@@ -20,6 +21,8 @@ const FLAGS: [Flag, string][] = [
 ];
 
 const levelOf = (code: string) => TIER_CODES.indexOf(code) + 1;
+
+const TIER_OPTIONS = TIER_CODES.map((code) => ({ value: code, label: tierName(levelOf(code)) }));
 
 function rangeLabel(range: TierRange | null): string {
   if (!range) return "난이도";
@@ -77,7 +80,6 @@ function TierFilter({
   range: TierRange | null;
   onChange: (range: TierRange | null) => void;
 }) {
-  const id = useId();
   const [draft, setDraft] = useState<TierRange>(range ?? ALL);
 
   return (
@@ -99,18 +101,20 @@ function TierFilter({
         <Popover.Positioner sideOffset={6} align="start" className={styles.positioner}>
           <Popover.Popup className={styles.popup}>
             <div className={styles.field}>
-              <label htmlFor={`${id}-from`}>최소</label>
-              <TierSelect
-                id={`${id}-from`}
+              <span>최소</span>
+              <Select
+                label="최소 난이도"
                 value={draft.from}
+                options={TIER_OPTIONS}
                 onChange={(code) => setDraft({ ...draft, from: code })}
               />
             </div>
             <div className={styles.field}>
-              <label htmlFor={`${id}-to`}>최대</label>
-              <TierSelect
-                id={`${id}-to`}
+              <span>최대</span>
+              <Select
+                label="최대 난이도"
                 value={draft.to}
+                options={TIER_OPTIONS}
                 onChange={(code) => setDraft({ ...draft, to: code })}
               />
             </div>
@@ -123,30 +127,5 @@ function TierFilter({
         </Popover.Positioner>
       </Popover.Portal>
     </Popover.Root>
-  );
-}
-
-function TierSelect({
-  id,
-  value,
-  onChange,
-}: {
-  id: string;
-  value: string;
-  onChange: (code: string) => void;
-}) {
-  return (
-    <select
-      id={id}
-      className={styles.select}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {TIER_CODES.map((code) => (
-        <option key={code} value={code}>
-          {tierName(levelOf(code))}
-        </option>
-      ))}
-    </select>
   );
 }

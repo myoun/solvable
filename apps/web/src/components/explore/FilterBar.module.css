@@ -43,16 +43,12 @@
 }
 
 .popup {
+  composes: popup from "../../styles/surfaces.module.css";
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   width: 220px;
   padding: var(--space-3);
-
-  background: var(--color-bg-elevated);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
 }
 
 .field {
@@ -61,17 +57,6 @@
   align-items: center;
   gap: var(--space-2);
   color: var(--color-text-secondary);
-  font-size: var(--text-sm);
-}
-
-.select {
-  height: var(--control-md);
-  padding-inline: var(--space-1-5);
-
-  color: var(--color-text-primary);
-  background: var(--color-bg-input);
-  border: var(--border-width) solid var(--color-border-strong);
-  border-radius: var(--radius-md);
   font-size: var(--text-sm);
 }
 

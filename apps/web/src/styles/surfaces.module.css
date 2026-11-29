@@ -1,0 +1,66 @@
+/* Shared looks for floating surfaces (menus, selects, popovers). Compose, don't copy. */
+
+.popup {
+  padding: var(--space-1);
+
+  background: var(--color-bg-elevated);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+  outline: none;
+
+  transition:
+    opacity var(--duration-fast),
+    transform var(--duration-fast) var(--ease-out);
+  transform-origin: var(--transform-origin);
+}
+
+.popup[data-starting-style],
+.popup[data-ending-style] {
+  opacity: 0;
+  transform: scale(0.98);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-md);
+  padding-inline: var(--space-2);
+
+  color: var(--color-text-primary);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+  font-weight: var(--font-regular);
+  cursor: default;
+  outline: none;
+  user-select: none;
+}
+
+.item[data-highlighted] {
+  background: var(--color-bg-hover);
+}
+
+.groupLabel {
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--font-medium);
+}
+
+.separator {
+  height: var(--border-width);
+  margin: var(--space-1) 0;
+  background: var(--color-border);
+}
+
+.indicator {
+  display: inline-flex;
+  margin-inline-start: auto;
+  color: var(--color-text-secondary);
+}
+
+.indicator svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+}

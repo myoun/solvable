@@ -7,6 +7,7 @@
 - `explore-guide` lists 20 filters under 문제, 사람, 수치, 속성 headings, scrolling within 320px, plus an operator footnote, wherever the cursor starts a new term. Typing narrows it, long names included (`ti` finds `*`); attribute filters insert `name:true `.
 - `explore-complete` completes `#tag` (key, alias, or Korean name), `*tier`, handles after `@`, `s@`, `t@`, `solved_by:`, `tried_by:`, `source:` values, and language codes after `%` or `lang:`.
 - `explore-filters` shows chips under the query box (난이도, 안 푼 문제, 채점 가능, 레이팅 반영) that read and rewrite top-level terms (`*g5..p1`, `-@me`, `solvable:true`, `rated:true`), leaving the rest of the query as typed. Chips search at once; the 난이도 popover searches once when it closes. Typing those terms lights the chips.
+- `explore-display` is the `<기준> 순 ↑/↓` button at the right: a menu of sort order (번호, 난이도, 푼 사람, 평균 시도), direction, and 모든 태그 표시. Its accessible name is `표시: <기준> <오름차순|내림차순>`.
 - `explore-search` runs the query on Enter and writes `q`, `sort`, `direction`, `page` to the URL.
 - `explore-diagnostics` lists solved.ac's syntax errors and warnings in Korean under the controls.
 - `explore-last` reopens the last search when 탐색 is chosen in the sidebar or tab bar; typing `/explore` opens it empty.
