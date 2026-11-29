@@ -15,6 +15,13 @@
       "when": 1795943902522,
       "tag": "0001_drop_username",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795944806565,
+      "tag": "0002_solvedac_links",
+      "breakpoints": true
     }
   ]
 }

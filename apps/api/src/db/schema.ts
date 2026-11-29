@@ -35,3 +35,19 @@ export const userSettings = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
 );
+
+export const solvedacLinks = sqliteTable("solvedac_links", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  solvedacId: integer("solvedac_id").notNull(),
+  handle: text("handle").notNull(),
+  scope: text("scope").notNull(),
+  accessToken: text("access_token").notNull(),
+  accessExpiresAt: integer("access_expires_at", { mode: "timestamp_ms" }).notNull(),
+  refreshToken: text("refresh_token").notNull(),
+  refreshExpiresAt: integer("refresh_expires_at", { mode: "timestamp_ms" }).notNull(),
+  refreshLockUntil: integer("refresh_lock_until", { mode: "timestamp_ms" }),
+  createdAt: timestamp("created_at"),
+  updatedAt: timestamp("updated_at"),
+});

@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { insertUser, useTestDb } from "../test/db";
 import type { AppDB } from "./client";
 import { isForeignKeyViolation, isUniqueViolation } from "./errors";
-import { sessions, userSettings, users } from "./schema";
+import { sessions, solvedacLinks, userSettings, users } from "./schema";
 
 const ctx = useTestDb();
 
@@ -92,6 +92,46 @@ describe("foreign keys", () => {
 
     const left = await ctx.db.select({ userId: userSettings.userId }).from(userSettings);
     expect(left).toEqual([{ userId: other }]);
+  });
+
+  test("deleting the owner removes their solved.ac link", async () => {
+    const owner = await insertUser(ctx.db);
+    await ctx.db.insert(solvedacLinks).values({
+      userId: owner,
+      solvedacId: 1,
+      handle: "h",
+      scope: "profile",
+      accessToken: "a",
+      accessExpiresAt: tomorrow(),
+      refreshToken: "r",
+      refreshExpiresAt: tomorrow(),
+    });
+
+    await ctx.db.delete(users).where(eq(users.id, owner));
+
+    expect(await ctx.db.select().from(solvedacLinks)).toHaveLength(0);
+  });
+
+  test("reject a second solved.ac link for the same user", async () => {
+    const owner = await insertUser(ctx.db);
+    const link = {
+      userId: owner,
+      solvedacId: 1,
+      handle: "h",
+      scope: "profile",
+      accessToken: "a",
+      accessExpiresAt: tomorrow(),
+      refreshToken: "r",
+      refreshExpiresAt: tomorrow(),
+    };
+    await ctx.db.insert(solvedacLinks).values(link);
+
+    const error = await ctx.db
+      .insert(solvedacLinks)
+      .values({ ...link, solvedacId: 2 })
+      .catch((e: unknown) => e);
+
+    expect(isUniqueViolation(error)).toBe(true);
   });
 });
 
