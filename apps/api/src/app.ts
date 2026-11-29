@@ -1,7 +1,17 @@
 import { Hono } from "hono";
+import { sql } from "drizzle-orm";
 import type { HealthStatus } from "@solvable/core";
 
-const app = new Hono().get("/api/health", (c) => {
+import type { AppDB } from "./db/client";
+
+export type AppEnv = {
+  Bindings: {
+    db: AppDB;
+  };
+};
+
+const app = new Hono<AppEnv>().get("/api/health", async (c) => {
+  await c.env.db.run(sql`select 1`);
   return c.json<HealthStatus>({
     status: "ok",
     service: "Solvable",
