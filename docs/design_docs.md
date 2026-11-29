@@ -157,8 +157,8 @@ Solvable은 클라이언트와 서버의 책임을 논리적으로 분리하되,
 |코드 편집기|CodeMirror 6|채택|
 |Python 실행 환경|Pyodide|채택|
 |도킹 레이아웃|Dockview|검토|
-|UI 컴포넌트|shadcn/ui|검토|
-|스타일링|Tailwind CSS|검토|
+|UI 컴포넌트|Base UI|채택|
+|스타일링|CSS Modules, CSS 변수 기반 디자인 토큰|채택|
 |언어 서버|ty, Ruff, Pyright 등|검토|
 |패키지 관리|pnpm Workspaces|채택|
 

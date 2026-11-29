@@ -17,6 +17,7 @@
   "license": "ISC",
   "packageManager": "pnpm@10.11.0",
   "dependencies": {
+    "@solvable/core": "workspace:*",
     "hono": "^4.13.23"
   },
   "devDependencies": {

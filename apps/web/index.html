@@ -1,10 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>web</title>
+    <title>Solvable</title>
+    <script>
+      // Apply the stored theme before first paint to avoid a light/dark flash.
+      (function () {
+        var pref = "system";
+        try {
+          var raw = localStorage.getItem("solvable:theme");
+          if (raw) pref = JSON.parse(raw).state.preference || pref;
+        } catch (e) {}
+        if (pref === "system") {
+          pref = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = pref;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

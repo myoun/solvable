@@ -1,0 +1,35 @@
+.shell {
+  display: grid;
+  grid-template-rows: var(--header-height) 1fr;
+  height: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+
+  padding-inline: var(--space-3);
+
+  background: var(--color-bg-sidebar);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.brand {
+  color: var(--color-text-strong);
+  font-size: var(--text-md);
+  font-weight: var(--font-semibold);
+  text-decoration: none;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.main {
+  min-height: 0;
+  overflow: auto;
+}
