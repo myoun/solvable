@@ -1,15 +1,21 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { ExternalLink } from "lucide-react";
-import type { ProblemDetail } from "@solvable/core";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight, ExternalLink, PanelRight } from "lucide-react";
+import type { ProblemDetail, ProblemLink, ProblemSearchPage } from "@solvable/core";
 
-import { problemQuery, SearchError, type SearchFailure } from "../../lib/explore";
+import {
+  problemQuery,
+  problemSearchQuery,
+  SearchError,
+  type SearchFailure,
+} from "../../lib/explore";
+import { tierName } from "../../lib/query-syntax";
 import { useExplorePrefs } from "../../stores/explore";
 import { Page } from "../layout/Page/Page";
 import { StatusIcon, TagList, TierBadge } from "./ProblemMarks";
-import { ReconnectButton } from "./ReconnectButton";
 import styles from "./ProblemScreen.module.css";
+import { ReconnectButton } from "./ReconnectButton";
 
 const FAILURE: Record<SearchFailure, string> = {
   not_found: "solved.ac에 없는 문제입니다.",
@@ -18,6 +24,10 @@ const FAILURE: Record<SearchFailure, string> = {
   rate_limited: "solved.ac 요청 한도에 도달했습니다. 잠시 후 다시 여세요.",
   unavailable: "solved.ac에서 정보를 받지 못했습니다.",
 };
+
+// Judges whose problem pages may be shown inside Solvable. BOJ forbids framing
+// (X-Frame-Options: DENY) and scraping, so it is only ever linked.
+const EMBEDDABLE_JUDGES = new Set(["doj"]);
 
 function BackToExplore() {
   const lastSearch = useExplorePrefs((s) => s.lastSearch);
@@ -28,12 +38,52 @@ function BackToExplore() {
   );
 }
 
+/** Previous and next problem within the last search's cached page; never fetches. */
+function Neighbours({ problemId }: { problemId: number }) {
+  const lastSearch = useExplorePrefs((s) => s.lastSearch);
+  const queryClient = useQueryClient();
+  const page = lastSearch
+    ? queryClient.getQueryData<ProblemSearchPage>(problemSearchQuery(lastSearch).queryKey)
+    : undefined;
+  const ids = page?.problems.map((p) => p.problemId) ?? [];
+  const at = ids.indexOf(problemId);
+  if (at < 0) return null;
+
+  const step = (id: number | undefined, label: string, icon: ReactNode) =>
+    id === undefined ? (
+      <span className={styles.stepDisabled} aria-hidden>
+        {icon}
+      </span>
+    ) : (
+      <Link
+        to="/problems/$problemId"
+        params={{ problemId: id }}
+        className={styles.step}
+        aria-label={label}
+        title={label}
+      >
+        {icon}
+      </Link>
+    );
+
+  return (
+    <>
+      <span className={styles.position}>
+        {at + 1} / {ids.length}
+      </span>
+      {step(ids[at - 1], "이전 문제", <ChevronLeft aria-hidden />)}
+      {step(ids[at + 1], "다음 문제", <ChevronRight aria-hidden />)}
+    </>
+  );
+}
+
 export function ProblemScreen({ problemId }: { problemId: number }) {
   const problem = useQuery(problemQuery(problemId));
+  const actions = <Neighbours problemId={problemId} />;
 
   if (problem.isPending) {
     return (
-      <Page title={String(problemId)} parent={<BackToExplore />}>
+      <Page title={String(problemId)} parent={<BackToExplore />} actions={actions}>
         <p className={styles.status}>불러오는 중…</p>
       </Page>
     );
@@ -41,7 +91,7 @@ export function ProblemScreen({ problemId }: { problemId: number }) {
   if (problem.isError) {
     const reason = problem.error instanceof SearchError ? problem.error.reason : "unavailable";
     return (
-      <Page title={String(problemId)} parent={<BackToExplore />}>
+      <Page title={String(problemId)} parent={<BackToExplore />} actions={actions}>
         <div role="alert" className={styles.failure}>
           {FAILURE[reason]}
           {reason === "unlinked" && <ReconnectButton />}
@@ -52,69 +102,117 @@ export function ProblemScreen({ problemId }: { problemId: number }) {
 
   const p = problem.data;
   return (
-    <Page title={`${p.problemId} ${p.title}`} parent={<BackToExplore />}>
-      <div className={styles.body}>
+    <Page title={`${p.problemId} ${p.title}`} parent={<BackToExplore />} actions={actions}>
+      <div className={styles.layout}>
         <header className={styles.heading}>
-          <div className={styles.titleRow}>
-            <TierBadge level={p.level} withName />
-            <span className={styles.number}>{p.problemId}</span>
-          </div>
           <h2 className={styles.title}>{p.title}</h2>
           {p.originalTitle && <p className={styles.originalTitle}>{p.originalTitle}</p>}
-          {p.status && <StatusIcon status={p.status} withLabel />}
         </header>
-
-        <div className={styles.actions}>
-          {p.links.map((link) => (
-            <a
-              key={link.ojId}
-              href={link.url}
-              target="_blank"
-              rel="noreferrer"
-              className={styles.action}
-            >
-              {link.name}에서 열기
-              <ExternalLink aria-hidden />
-            </a>
-          ))}
-        </div>
-
-        <dl className={styles.facts}>
-          <Fact label="푼 사람">{p.solvedUserCount.toLocaleString()}명</Fact>
-          <Fact label="기여자">{p.votedUserCount.toLocaleString()}명</Fact>
-          <Fact label="분류">
-            {[p.standard && "표준 문제", !p.rated && "레이팅 미반영"].filter(Boolean).join(" · ") ||
-              "—"}
-          </Fact>
-          <Fact label="태그">
-            <Tags problem={p} />
-          </Fact>
-          {p.contests.length > 0 && (
-            <Fact label="출처">{p.contests.map((c) => c.name).join(", ")}</Fact>
-          )}
-        </dl>
+        <Properties problem={p} />
+        <Statement links={p.links} title={p.title} />
       </div>
     </Page>
   );
 }
 
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+function Properties({ problem: p }: { problem: ProblemDetail }) {
+  const kinds = [p.standard && "표준 문제", !p.rated && "레이팅 미반영"].filter(Boolean);
   return (
-    <div className={styles.fact}>
+    <dl className={styles.properties} aria-label="문제 정보">
+      <Property label="난이도">
+        <span className={styles.tier}>
+          <TierBadge level={p.level} boxed />
+          {tierName(p.level)}
+        </span>
+      </Property>
+      {p.status && (
+        <Property label="상태">
+          <StatusIcon status={p.status} withLabel />
+        </Property>
+      )}
+      <Property label="푼 사람">{p.solvedUserCount.toLocaleString()}명</Property>
+      <Property label="난이도 기여">{p.votedUserCount.toLocaleString()}명</Property>
+      {p.tags.length > 0 && (
+        <Property label="태그">
+          <Tags tags={p.tags} />
+        </Property>
+      )}
+      {p.contests.length > 0 && (
+        <Property label="출처">{p.contests.map((c) => c.name).join(", ")}</Property>
+      )}
+      {kinds.length > 0 && <Property label="분류">{kinds.join(" · ")}</Property>}
+      <Property label="저지">
+        <span className={styles.links}>
+          {p.links.map((link) => (
+            <a key={link.ojId} href={link.url} target="_blank" rel="noreferrer">
+              {link.name}
+              <ExternalLink aria-hidden />
+            </a>
+          ))}
+        </span>
+      </Property>
+    </dl>
+  );
+}
+
+function Property({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className={styles.property}>
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
   );
 }
 
-function Tags({ problem }: { problem: ProblemDetail }) {
+function Tags({ tags }: { tags: string[] }) {
   const showTags = useExplorePrefs((s) => s.showTags);
   const setShowTags = useExplorePrefs((s) => s.setShowTags);
-  if (problem.tags.length === 0) return <>—</>;
-  if (showTags) return <TagList tags={problem.tags} />;
+  if (showTags) return <TagList tags={tags} />;
   return (
     <button type="button" className={styles.reveal} onClick={() => setShowTags(true)}>
-      {problem.tags.length}개 보기
+      {tags.length}개 보기
     </button>
+  );
+}
+
+/** Opens a judge's page in a window on the right half of the screen, beside Solvable. */
+function openBeside(link: ProblemLink) {
+  const width = Math.round(window.screen.availWidth / 2);
+  const features = `popup,width=${width},height=${window.screen.availHeight},left=${width},top=0`;
+  window.open(link.url, `solvable-${link.ojId}`, features);
+}
+
+function Statement({ links, title }: { links: ProblemLink[]; title: string }) {
+  const embeddable = links.find((link) => EMBEDDABLE_JUDGES.has(link.ojId));
+  if (embeddable) {
+    return (
+      <section className={styles.statement} aria-label="문제 본문">
+        <div className={styles.statementBar}>
+          <span>{embeddable.name}</span>
+          <a href={embeddable.url} target="_blank" rel="noreferrer">
+            새 탭에서 열기
+            <ExternalLink aria-hidden />
+          </a>
+        </div>
+        <iframe
+          className={styles.frame}
+          src={embeddable.url}
+          title={`${title} (${embeddable.name})`}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+        />
+      </section>
+    );
+  }
+
+  const primary = links[0];
+  if (!primary) return null;
+  return (
+    <section className={styles.statementLinked} aria-label="문제 본문">
+      <p>본문은 {primary.name}에서 볼 수 있습니다.</p>
+      <button type="button" className={styles.openBeside} onClick={() => openBeside(primary)}>
+        <PanelRight aria-hidden />옆 창에서 본문 열기
+      </button>
+    </section>
   );
 }

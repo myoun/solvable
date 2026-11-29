@@ -7,10 +7,12 @@ interface PageProps {
   title: string;
   /** Rendered before the title as the way back up, e.g. a link to the parent page. */
   parent?: ReactNode;
+  /** Controls at the right end of the title bar. */
+  actions?: ReactNode;
   children?: ReactNode;
 }
 
-export function Page({ title, parent, children }: PageProps) {
+export function Page({ title, parent, actions, children }: PageProps) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -26,6 +28,7 @@ export function Page({ title, parent, children }: PageProps) {
           </>
         )}
         <h1 className={styles.title}>{title}</h1>
+        {actions && <div className={styles.actions}>{actions}</div>}
       </header>
       {children}
     </div>
