@@ -1,0 +1,95 @@
+import { describe, expect, test } from "bun:test";
+
+import { applyCompletion, completeTag, completeTier, tierLabel, tokenAt } from "./query-syntax";
+
+const at = (withCursor: string) => {
+  const cursor = withCursor.indexOf("^");
+  return tokenAt(withCursor.replace("^", ""), cursor);
+};
+
+describe("tokenAt", () => {
+  test.each([
+    ["#d^", { kind: "tag", value: "d", start: 1, end: 2 }],
+    ["*g5..^", { kind: "tier", value: "g5..", start: 1, end: 5 }],
+    ["@my^", { kind: "solved_by", value: "my", start: 1, end: 3 }],
+    ["-s@my^", { kind: "solved_by", value: "my", start: 3, end: 5 }],
+    ["source:dan^", { kind: "source", value: "dan", start: 7, end: 10 }],
+    ["*g #d^p", { kind: "tag", value: "dp", start: 4, end: 6 }],
+    ["(#dp | #gr^)", { kind: "tag", value: "gr", start: 8, end: 10 }],
+    ["-#ma^th", { kind: "tag", value: "math", start: 2, end: 6 }],
+    ["#^", { kind: "tag", value: "", start: 1, end: 1 }],
+  ] as const)("%p completes %o", (query, token) => {
+    expect(at(query)).toEqual(token);
+  });
+
+  test.each(["dp^", "#dp ^", "^#dp", "lang:k^", '"최소^'])("%p has nothing to complete", (q) => {
+    expect(at(q)).toBeNull();
+  });
+});
+
+describe("applyCompletion", () => {
+  test("replaces the value under the cursor and moves past it", () => {
+    const query = "*g #d s#100..";
+    const token = tokenAt(query, 5)!;
+
+    expect(applyCompletion(query, token, "dp")).toEqual({ query: "*g #dp s#100..", cursor: 7 });
+  });
+
+  test("adds a trailing space at the end of the query", () => {
+    const token = tokenAt("#gre", 4)!;
+
+    expect(applyCompletion("#gre", token, "greedy")).toEqual({ query: "#greedy ", cursor: 8 });
+  });
+});
+
+describe("completeTier", () => {
+  test("lists a family and its levels", () => {
+    expect(completeTier("g").map((c) => c.value)).toEqual(["g", "g5", "g4", "g3", "g2", "g1"]);
+  });
+
+  test("completes the upper bound of a range", () => {
+    expect(completeTier("g5..p").map((c) => c.value)).toEqual([
+      "g5..p",
+      "g5..p5",
+      "g5..p4",
+      "g5..p3",
+      "g5..p2",
+      "g5..p1",
+    ]);
+  });
+});
+
+describe("completeTag", () => {
+  const tags = [
+    { key: "dp", name: "다이나믹 프로그래밍", aliases: ["dynamic"] },
+    { key: "dp_tree", name: "트리에서의 다이나믹 프로그래밍", aliases: [] },
+    { key: "dijkstra", name: "데이크스트라", aliases: [] },
+    { key: "greedy", name: "그리디 알고리즘", aliases: [] },
+  ];
+
+  test("ranks key prefixes first, shorter keys first", () => {
+    expect(completeTag(tags, "d").map((c) => c.value)).toEqual(["dp", "dp_tree", "dijkstra"]);
+  });
+
+  test("matches aliases and Korean names", () => {
+    expect(completeTag(tags, "dyn").map((c) => c.value)).toEqual(["dp"]);
+    expect(completeTag(tags, "그리디").map((c) => c.value)).toEqual(["greedy"]);
+  });
+
+  test("suggests nothing for an empty value", () => {
+    expect(completeTag(tags, "")).toEqual([]);
+  });
+});
+
+describe("tierLabel", () => {
+  test.each([
+    [1, "B5"],
+    [5, "B1"],
+    [6, "S5"],
+    [15, "G1"],
+    [30, "R1"],
+    [0, "?"],
+  ])("level %i is %s", (level, label) => {
+    expect(tierLabel(level)).toBe(label);
+  });
+});
