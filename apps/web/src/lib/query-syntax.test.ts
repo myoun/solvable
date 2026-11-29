@@ -66,7 +66,14 @@ describe("applyCompletion", () => {
 
 describe("completeFilter", () => {
   test("lists every filter in an empty word", () => {
-    expect(completeFilter("").map((c) => c.value)).toEqual(["#", "*", "s#", "@", "lang:", "source:"]);
+    expect(completeFilter("").map((c) => c.value)).toEqual([
+      "#",
+      "*",
+      "s#",
+      "@",
+      "lang:",
+      "source:",
+    ]);
   });
 
   test("narrows by what was typed and drops a finished prefix", () => {
