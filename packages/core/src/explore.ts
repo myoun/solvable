@@ -42,3 +42,25 @@ export interface SearchSuggestion {
   value: string;
   detail: string | null;
 }
+
+export interface ProblemLink {
+  ojId: string;
+  name: string;
+  url: string;
+}
+
+export interface ProblemDetail {
+  problemId: number;
+  title: string;
+  /** The title in its original language, when it differs from `title`. */
+  originalTitle: string | null;
+  level: number;
+  solvedUserCount: number;
+  votedUserCount: number;
+  tags: string[];
+  status: ProblemStatus;
+  rated: boolean;
+  standard: boolean;
+  links: ProblemLink[];
+  contests: { id: number; name: string }[];
+}

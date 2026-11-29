@@ -403,3 +403,112 @@ describe("GET /api/explore/suggest", () => {
     expect(h.server.requests).toHaveLength(2);
   });
 });
+
+const detail = (overrides: Record<string, unknown> = {}) => ({
+  ...problem(),
+  ojLinks: [
+    {
+      ojId: "boj",
+      ojName: "백준",
+      nativeProblemId: "1000",
+      url: "https://www.acmicpc.net/problem/1000",
+      logoUrl: null,
+      logoDarkUrl: null,
+    },
+  ],
+  contests: [{ id: 7, displayId: "7", name: "Sample Cup", abbreviation: null }],
+  mergedFrom: [],
+  credits: [],
+  ...overrides,
+});
+
+describe("GET /api/problems/:id", () => {
+  test("returns the problem with status, links, and contests", async () => {
+    const h = await harness({ "GET /api/v4/problems/1000": () => Response.json(detail()) });
+
+    const res = await h.call("/api/problems/1000", h.session);
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      problemId: 1000,
+      title: "A+B 한국어",
+      originalTitle: null,
+      level: 1,
+      solvedUserCount: 300000,
+      votedUserCount: 10,
+      tags: ["math"],
+      status: "solved",
+      rated: true,
+      standard: true,
+      links: [{ ojId: "boj", name: "백준", url: "https://www.acmicpc.net/problem/1000" }],
+      contests: [{ id: 7, name: "Sample Cup" }],
+    });
+    const [req] = h.server.requestsTo("GET", "/api/v4/problems/1000");
+    expect(req!.headers.get("authorization")).toBe("Bearer at-1");
+  });
+
+  test("keeps the original title when the Korean one differs", async () => {
+    const h = await harness({
+      "GET /api/v4/problems/1000": () =>
+        Response.json(
+          detail({
+            titles: [
+              { language: "ko", title: "번역 제목", isOriginal: false, latex: false, html: false },
+              { language: "en", title: "Original", isOriginal: true, latex: false, html: false },
+            ],
+          }),
+        ),
+    });
+
+    const body = (await (await h.call("/api/problems/1000", h.session)).json()) as {
+      title: string;
+      originalTitle: string | null;
+    };
+
+    expect(body).toMatchObject({ title: "번역 제목", originalTitle: "Original" });
+  });
+
+  test("answers 404 for a problem solved.ac does not know", async () => {
+    const h = await harness({
+      "GET /api/v4/problems/99999999": () =>
+        Response.json({ error: { code: "NOT_FOUND", message: "no" } }, { status: 404 }),
+    });
+
+    const res = await h.call("/api/problems/99999999", h.session);
+
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: "not_found" });
+  });
+
+  test.each(["0", "-1", "1.5", "abc"])("rejects id %p without calling solved.ac", async (id) => {
+    const h = await harness();
+
+    expect((await h.call(`/api/problems/${id}`, h.session)).status).toBe(400);
+    expect(h.server.requests.filter((r) => r.url.includes("/problems/"))).toHaveLength(0);
+  });
+
+  test("serves a repeated lookup from cache", async () => {
+    const h = await harness({ "GET /api/v4/problems/1000": () => Response.json(detail()) });
+
+    await h.call("/api/problems/1000", h.session);
+    await h.call("/api/problems/1000", h.session);
+
+    expect(h.server.requestsTo("GET", "/api/v4/problems/1000")).toHaveLength(1);
+  });
+
+  test("forgets the link when solved.ac rejects the token", async () => {
+    const h = await harness({
+      "GET /api/v4/problems/1000": () =>
+        Response.json({ error: { code: "INVALID_TOKEN", message: "revoked" } }, { status: 401 }),
+    });
+
+    expect((await h.call("/api/problems/1000", h.session)).status).toBe(409);
+    expect(await ctx.db.select().from(solvedacLinks)).toHaveLength(0);
+  });
+
+  test("requires a session", async () => {
+    const h = await harness();
+
+    expect((await h.call("/api/problems/1000")).status).toBe(401);
+  });
+});
