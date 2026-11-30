@@ -1,13 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, ExternalLink, PanelRight } from "lucide-react";
-import type {
-  CapturedStatement,
-  ProblemDetail,
-  ProblemLink,
-  ProblemSearchPage,
-} from "@solvable/core";
+import { ChevronLeft, ChevronRight, ExternalLink, SquareCode } from "lucide-react";
+import type { CapturedStatement, ProblemDetail, ProblemSearchPage } from "@solvable/core";
 
 import {
   problemQuery,
@@ -16,14 +11,14 @@ import {
   type SearchFailure,
 } from "../../lib/explore";
 import { tierName } from "../../lib/query-syntax";
-import { useProblemStatement, type ProblemStatementState } from "../../lib/statements";
+import { useProblemStatement } from "../../lib/statements";
 import { useExplorePrefs } from "../../stores/explore";
 import { Page } from "../layout/Page/Page";
 import { StatusIcon, TagList, TierBadge } from "./ProblemMarks";
 import styles from "./ProblemScreen.module.css";
 import { ReconnectButton } from "./ReconnectButton";
-import { SavedStatement } from "./SavedStatement";
-import { Button } from "../ui/Button/Button";
+import buttonStyles from "../ui/Button/Button.module.css";
+import { ProblemStatement } from "./ProblemStatement";
 
 const FAILURE: Record<SearchFailure, string> = {
   not_found: "solved.ac에 없는 문제입니다.",
@@ -83,7 +78,20 @@ function Neighbours({ problemId }: { problemId: number }) {
 
 export function ProblemScreen({ problemId }: { problemId: number }) {
   const problem = useQuery(problemQuery(problemId));
-  const actions = <Neighbours problemId={problemId} />;
+  const actions = (
+    <>
+      <Link
+        to="/workspace"
+        search={{ problem: problemId }}
+        className={buttonStyles.button}
+        data-variant="primary"
+      >
+        <SquareCode aria-hidden />
+        풀기
+      </Link>
+      <Neighbours problemId={problemId} />
+    </>
+  );
 
   if (problem.isPending) {
     return (
@@ -121,7 +129,7 @@ function ProblemContent({ problem: p }: { problem: ProblemDetail }) {
         {p.originalTitle && <p className={styles.originalTitle}>{p.originalTitle}</p>}
       </header>
       <Properties problem={p} statement={statement.kind === "saved" ? statement.statement : null} />
-      <Statement links={p.links} state={statement} />
+      <ProblemStatement links={p.links} state={statement} />
     </div>
   );
 }
@@ -193,44 +201,5 @@ function Tags({ tags }: { tags: string[] }) {
     <button type="button" className={styles.reveal} onClick={() => setShowTags(true)}>
       {tags.length}개 보기
     </button>
-  );
-}
-
-/** Opens a judge's page in a window on the right half of the screen, beside Solvable. */
-function openBeside(link: ProblemLink) {
-  const width = Math.round(window.screen.availWidth / 2);
-  const features = `popup,width=${width},height=${window.screen.availHeight},left=${width},top=0`;
-  window.open(link.url, `solvable-${link.ojId}`, features);
-}
-
-function Statement({ links, state }: { links: ProblemLink[]; state: ProblemStatementState }) {
-  if (state.kind === "saved") return <SavedStatement statement={state.statement} />;
-  if (state.kind === "pending") {
-    return (
-      <p className={styles.statementStatus} role="status">
-        본문 불러오는 중…
-      </p>
-    );
-  }
-  if (state.kind === "error") {
-    return (
-      <section className={styles.statementLinked} aria-label="문제 본문">
-        <div className={styles.statementError} role="alert">
-          <span>본문을 불러오지 못했습니다.</span>
-          <Button onClick={state.retry}>다시 시도</Button>
-        </div>
-      </section>
-    );
-  }
-
-  const primary = links[0];
-  if (!primary) return null;
-  return (
-    <section className={styles.statementLinked} aria-label="문제 본문">
-      <p>본문은 {primary.name}에서 볼 수 있습니다.</p>
-      <button type="button" className={styles.openBeside} onClick={() => openBeside(primary)}>
-        <PanelRight aria-hidden />옆 창에서 본문 열기
-      </button>
-    </section>
   );
 }

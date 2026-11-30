@@ -40,3 +40,4 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Browser extension](./extension.md) covers connecting, revoking, reconnecting, and pairing after login.
 - [Captured statements](./capture.md) covers BOJ and DOJ capture, sanitized storage, live rendering, samples, and upload retry.
 - [Bookmarklet capture](./bookmarklet.md) covers installing the bookmark from Settings, the judge-page handshake, session saving, and the signed-out return path.
+- [Workspace](./workspace.md) covers opening problems as tabs, running samples and tests in Python, autosave, offline edits, and conflicts between devices.
