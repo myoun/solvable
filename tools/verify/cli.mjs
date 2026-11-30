@@ -167,7 +167,11 @@ async function launch({ id, values }) {
   state.relayPort = relayPort;
   state.pids.relay = startProcess(
     process.execPath,
-    [join(ROOT, "tools/verify/relay.mjs"), String(relayPort)],
+    [
+      join(ROOT, "tools/verify/relay.mjs"),
+      String(relayPort),
+      ...(values["fake-status"] ? ["https://solved.ac", "--fake-status"] : []),
+    ],
     {
       cwd: runDir,
       env: {},
@@ -669,6 +673,7 @@ const { positionals, values } = parseArgs({
     timeout: { type: "string" },
     revoked: { type: "boolean" },
     extension: { type: "boolean" },
+    "fake-status": { type: "boolean" },
     target: { type: "string" },
   },
 });
