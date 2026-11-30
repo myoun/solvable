@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppCaptureRouteImport } from './routes/_app/capture'
 import { Route as AppExploreRouteImport } from './routes/_app/explore'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as AppRecordsRouteImport } from './routes/_app/records'
@@ -43,6 +44,11 @@ const SetupRoute = SetupRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCaptureRoute = AppCaptureRouteImport.update({
+  id: '/capture',
+  path: '/capture',
   getParentRoute: () => AppRoute,
 } as any)
 const AppExploreRoute = AppExploreRouteImport.update({
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
+  '/capture': typeof AppCaptureRoute
   '/explore': typeof AppExploreRoute
   '/home': typeof AppHomeRoute
   '/records': typeof AppRecordsRoute
@@ -92,6 +99,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
+  '/capture': typeof AppCaptureRoute
   '/explore': typeof AppExploreRoute
   '/home': typeof AppHomeRoute
   '/records': typeof AppRecordsRoute
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/onboarding': typeof OnboardingRoute
   '/setup': typeof SetupRoute
+  '/_app/capture': typeof AppCaptureRoute
   '/_app/explore': typeof AppExploreRoute
   '/_app/home': typeof AppHomeRoute
   '/_app/records': typeof AppRecordsRoute
@@ -121,6 +130,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/setup'
+    | '/capture'
     | '/explore'
     | '/home'
     | '/records'
@@ -132,6 +142,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/setup'
+    | '/capture'
     | '/explore'
     | '/home'
     | '/records'
@@ -145,6 +156,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/onboarding'
     | '/setup'
+    | '/_app/capture'
     | '/_app/explore'
     | '/_app/home'
     | '/_app/records'
@@ -198,6 +210,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/capture': {
+      id: '/_app/capture'
+      path: '/capture'
+      fullPath: '/capture'
+      preLoaderRoute: typeof AppCaptureRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/explore': {
       id: '/_app/explore'
       path: '/explore'
@@ -244,6 +263,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppCaptureRoute: typeof AppCaptureRoute
   AppExploreRoute: typeof AppExploreRoute
   AppHomeRoute: typeof AppHomeRoute
   AppRecordsRoute: typeof AppRecordsRoute
@@ -254,6 +274,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppCaptureRoute: AppCaptureRoute,
   AppExploreRoute: AppExploreRoute,
   AppHomeRoute: AppHomeRoute,
   AppRecordsRoute: AppRecordsRoute,

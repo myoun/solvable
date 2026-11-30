@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { parseLinkResult, redirectFor, stageOf } from "./entry";
+import { parseLinkResult, parseNext, redirectFor, stageOf } from "./entry";
 import type { Session } from "./session";
 
 const authed: Session = { status: "authenticated", user: { id: "u1" } };
@@ -25,6 +25,8 @@ describe("redirectFor", () => {
     ["login", "/", "/login"],
     ["login", "/setup", "/login"],
     ["login", "/login", null],
+    ["login", "/capture", "/login?next=%2Fcapture"],
+    ["login", "/problems/1000", "/login?next=%2Fproblems%2F1000"],
     ["onboarding", "/", "/onboarding"],
     ["onboarding", "/login", "/onboarding"],
     ["onboarding", "/onboarding", null],
@@ -35,6 +37,21 @@ describe("redirectFor", () => {
     ["app", "/onboarding", "/"],
   ] as const)("stage %s at %s goes to %s", (stage, pathname, target) => {
     expect(redirectFor(stage, pathname)).toBe(target);
+  });
+});
+
+describe("parseNext", () => {
+  test("keeps same-site absolute paths and drops everything else", () => {
+    expect(parseNext("/capture")).toBe("/capture");
+    expect(parseNext("/problems/1000")).toBe("/problems/1000");
+    expect(parseNext("//evil.example")).toBeUndefined();
+    expect(parseNext("https://evil.example")).toBeUndefined();
+    expect(parseNext("/\\evil.example")).toBeUndefined();
+    expect(parseNext("/capture?x=1")).toBeUndefined();
+    expect(parseNext("/capture#x")).toBeUndefined();
+    expect(parseNext("")).toBeUndefined();
+    expect(parseNext(undefined)).toBeUndefined();
+    expect(parseNext(["/capture"])).toBeUndefined();
   });
 });
 

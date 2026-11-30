@@ -49,5 +49,6 @@ export async function testBindings(db: AppDB, fetch: Fetch): Promise<AppEnv["Bin
     solvedac: createSolvedacClient({ clientId: "cid", clientSecret: "csecret", fetch }),
     solvedacRedirectUri: TEST_REDIRECT_URI,
     cache: new TtlCache(),
+    bookmarklet: "",
   };
 }

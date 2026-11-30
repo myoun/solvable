@@ -1,6 +1,7 @@
 import { createSolvedacClient } from "@solvable/solvedac";
 
 import app, { type AppEnv } from "./app";
+import { bookmarkletScript } from "./capture/bookmarklet";
 import { openMigratedBunDb } from "./db/bun";
 import { TtlCache } from "./explore/cache";
 import { createTokenCipher } from "./solvedac/cipher";
@@ -34,6 +35,7 @@ const bindings: AppEnv["Bindings"] = {
   }),
   solvedacRedirectUri: env.solvedacRedirectUri,
   cache: new TtlCache(),
+  bookmarklet: await bookmarkletScript(),
 };
 
 const server = Bun.serve({

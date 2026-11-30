@@ -20,7 +20,19 @@ export function stageOf(session: Session, link: SolvedacLinkStatus | null): Stag
 
 export function redirectFor(stage: Stage, pathname: string): string | null {
   if (stage === "app") return ENTRY_PATHS.has(pathname) ? "/" : null;
-  return pathname === ENTRY_PATH[stage] ? null : ENTRY_PATH[stage];
+  const target = ENTRY_PATH[stage];
+  if (pathname === target) return null;
+  // A capture window must land back on its page after the owner signs in.
+  if (stage === "login" && pathname !== "/" && !ENTRY_PATHS.has(pathname))
+    return `${target}?next=${encodeURIComponent(pathname)}`;
+  return target;
+}
+
+/** Only same-site absolute paths survive the login round trip. */
+export function parseNext(value: unknown): string | undefined {
+  return typeof value === "string" && /^\/(?!\/)[A-Za-z0-9._~%/-]*$/.test(value)
+    ? value
+    : undefined;
 }
 
 const LINK_RESULTS: ReadonlySet<string> = new Set<SolvedacLinkResult>([

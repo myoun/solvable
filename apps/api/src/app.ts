@@ -22,6 +22,7 @@ export type AppEnv = {
     solvedac: SolvedacClient;
     solvedacRedirectUri: string;
     cache: TtlCache;
+    bookmarklet: string;
   };
 };
 

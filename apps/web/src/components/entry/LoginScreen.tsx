@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Form } from "@base-ui/react/form";
 
@@ -12,6 +12,7 @@ import { EntryLayout, FormAlert, HiddenUsername } from "./EntryLayout";
 
 export function LoginScreen() {
   const navigate = useNavigate();
+  const { next } = getRouteApi("/login").useSearch();
   const queryClient = useQueryClient();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [alert, setAlert] = useState<string | null>(null);
@@ -27,7 +28,7 @@ export function LoginScreen() {
         const session: Session = { status: "authenticated", user };
         queryClient.setQueryData(sessionQuery.queryKey, session);
         queryClient.removeQueries({ queryKey: solvedacLinkQuery.queryKey });
-        await navigate({ to: "/" });
+        await navigate({ href: next ?? "/" });
         return;
       }
       if (res.status === 401) {

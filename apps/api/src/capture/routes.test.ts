@@ -7,6 +7,7 @@ import { createSession } from "../auth/sessions";
 import { problemStatements, users } from "../db/schema";
 import { issueToken, revokeConnection } from "../extension/connections";
 import { insertUser, useTestDb } from "../test/db";
+import { bookmarkletScript } from "./bookmarklet";
 
 const ctx = useTestDb();
 const SOURCE = "https://www.acmicpc.net/problem/1000";
@@ -264,5 +265,106 @@ describe("captured statements", () => {
     expect(statement.sections[0]!.html).toBe(
       '<p>본문</p><a target="_blank" rel="noreferrer noopener">링크</a>',
     );
+  });
+});
+
+describe("session captures", () => {
+  const path = "/api/captures";
+
+  test("saves with the owner's session cookie and reads back", async () => {
+    const auth = await owner();
+    const response = await request({ path, body: capture(), cookie: auth.cookie });
+    expect(response.status).toBe(200);
+    const { statement }: { statement: CapturedStatement } = await response.json();
+    expect(statement).toMatchObject({ ...capture(), judge: "boj", problemKey: "1000" });
+    const read = await request({ path: readPath(), method: "GET", cookie: auth.cookie });
+    expect(await read.json()).toEqual({ statement });
+  });
+
+  test("shares the extension route's upsert and sanitization", async () => {
+    const auth = await owner();
+    await request({ body: capture(), token: auth.token });
+    const response = await request({
+      path,
+      body: capture({
+        title: "북마클릿 갱신",
+        sections: [
+          { title: "문제", html: '<p onclick="alert(1)">본문</p><script>alert(1)</script>' },
+        ],
+      }),
+      cookie: auth.cookie,
+    });
+    expect(response.status).toBe(200);
+    const { statement }: { statement: CapturedStatement } = await response.json();
+    expect(statement.title).toBe("북마클릿 갱신");
+    expect(statement.sections[0]!.html).toBe("<p>본문</p>");
+    expect(await ctx.db.select().from(problemStatements)).toHaveLength(1);
+  });
+
+  test("rejects missing auth and extension-only auth", async () => {
+    const auth = await owner();
+    expect((await request({ path, body: capture() })).status).toBe(401);
+    expect((await request({ path, body: capture(), token: auth.token })).status).toBe(401);
+    expect(await ctx.db.select().from(problemStatements)).toEqual([]);
+  });
+
+  test("rejects a cross-site simple request even with the owner's cookie", async () => {
+    const auth = await owner();
+    const response = await app.request(
+      path,
+      {
+        method: "POST",
+        headers: {
+          origin: "https://www.acmicpc.net",
+          "content-type": "text/plain",
+          cookie: auth.cookie,
+        },
+        body: JSON.stringify(capture()),
+      },
+      { db: ctx.db },
+    );
+    expect(response.status).toBe(403);
+    expect(await ctx.db.select().from(problemStatements)).toEqual([]);
+  });
+
+  test.each([
+    null,
+    {},
+    capture({ sourceUrl: "https://example.com/problem/1000" }),
+    capture({ title: " " }),
+    capture({ sections: [] }),
+    capture({ sections: [{ title: "문제", html: "<script>alert(1)</script>" }] }),
+    { ...capture(), samples: [{ input: 1, output: "3", explanationHtml: null }] },
+  ])("rejects malformed or empty captures %#", async (body) => {
+    const auth = await owner();
+    expect((await request({ path, body, cookie: auth.cookie })).status).toBe(400);
+    expect(await ctx.db.select().from(problemStatements)).toEqual([]);
+  });
+
+  test("rejects oversized upload bodies", async () => {
+    const auth = await owner();
+    const response = await request({
+      path,
+      cookie: auth.cookie,
+      body: capture({ sections: [{ title: "문제", html: "x".repeat(4 * 1024 * 1024) }] }),
+    });
+    expect(response.status).toBe(413);
+    expect(await ctx.db.select().from(problemStatements)).toEqual([]);
+  });
+});
+
+describe("bookmarklet script", () => {
+  test("serves the bundled bookmarklet without auth", async () => {
+    const response = await app.request(
+      "/api/bookmarklet.js",
+      {},
+      { db: ctx.db, bookmarklet: await bookmarkletScript() },
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
+    const script = await response.text();
+    expect(script).toContain("solvable-bookmarklet");
+    expect(script).toContain("/capture");
+    expect(script).toContain("problem_description");
   });
 });
