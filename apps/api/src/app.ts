@@ -12,6 +12,7 @@ import type { TtlCache } from "./explore/cache";
 import { exploreRoutes } from "./explore/routes";
 import { extensionRoutes } from "./extension/routes";
 import { settingsRoutes } from "./settings/routes";
+import { workspaceRoutes } from "./workspace/routes";
 import type { TokenCipher } from "./solvedac/cipher";
 import { solvedacRoutes } from "./solvedac/routes";
 
@@ -44,7 +45,8 @@ const app = new Hono<AppEnv>()
   .route("/api", exploreRoutes)
   .route("/api", settingsRoutes)
   .route("/api", extensionRoutes)
-  .route("/api", captureRoutes);
+  .route("/api", captureRoutes)
+  .route("/api", workspaceRoutes);
 
 export type AppType = typeof app;
 export default app;

@@ -77,3 +77,19 @@ export const problemStatements = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.judge, t.problemKey] })],
 );
+
+export const workspaceSessions = sqliteTable(
+  "workspace_sessions",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    problemId: integer("problem_id").notNull(),
+    code: text("code").notNull(),
+    memo: text("memo").notNull(),
+    tests: text("tests", { mode: "json" }).$type<unknown>().notNull(),
+    version: integer("version").notNull().default(1),
+    updatedAt: timestamp("updated_at"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.problemId] })],
+);
