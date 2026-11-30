@@ -17,6 +17,7 @@ import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppExploreRouteImport } from './routes/_app/explore'
 import { Route as AppHomeRouteImport } from './routes/_app/home'
 import { Route as AppRecordsRouteImport } from './routes/_app/records'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppWorkspaceRouteImport } from './routes/_app/workspace'
 import { Route as AppProblemsProblemIdRouteImport } from './routes/_app/problems.$problemId'
 
@@ -59,6 +60,11 @@ const AppRecordsRoute = AppRecordsRouteImport.update({
   path: '/records',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppWorkspaceRoute = AppWorkspaceRouteImport.update({
   id: '/workspace',
   path: '/workspace',
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/explore': typeof AppExploreRoute
   '/home': typeof AppHomeRoute
   '/records': typeof AppRecordsRoute
+  '/settings': typeof AppSettingsRoute
   '/workspace': typeof AppWorkspaceRoute
   '/problems/$problemId': typeof AppProblemsProblemIdRoute
 }
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/explore': typeof AppExploreRoute
   '/home': typeof AppHomeRoute
   '/records': typeof AppRecordsRoute
+  '/settings': typeof AppSettingsRoute
   '/workspace': typeof AppWorkspaceRoute
   '/': typeof AppIndexRoute
   '/problems/$problemId': typeof AppProblemsProblemIdRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/_app/explore': typeof AppExploreRoute
   '/_app/home': typeof AppHomeRoute
   '/_app/records': typeof AppRecordsRoute
+  '/_app/settings': typeof AppSettingsRoute
   '/_app/workspace': typeof AppWorkspaceRoute
   '/_app/': typeof AppIndexRoute
   '/_app/problems/$problemId': typeof AppProblemsProblemIdRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/home'
     | '/records'
+    | '/settings'
     | '/workspace'
     | '/problems/$problemId'
   fileRoutesByTo: FileRoutesByTo
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
     | '/explore'
     | '/home'
     | '/records'
+    | '/settings'
     | '/workspace'
     | '/'
     | '/problems/$problemId'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '/_app/explore'
     | '/_app/home'
     | '/_app/records'
+    | '/_app/settings'
     | '/_app/workspace'
     | '/_app/'
     | '/_app/problems/$problemId'
@@ -207,6 +219,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRecordsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/workspace': {
       id: '/_app/workspace'
       path: '/workspace'
@@ -228,6 +247,7 @@ interface AppRouteChildren {
   AppExploreRoute: typeof AppExploreRoute
   AppHomeRoute: typeof AppHomeRoute
   AppRecordsRoute: typeof AppRecordsRoute
+  AppSettingsRoute: typeof AppSettingsRoute
   AppWorkspaceRoute: typeof AppWorkspaceRoute
   AppIndexRoute: typeof AppIndexRoute
   AppProblemsProblemIdRoute: typeof AppProblemsProblemIdRoute
@@ -237,6 +257,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppExploreRoute: AppExploreRoute,
   AppHomeRoute: AppHomeRoute,
   AppRecordsRoute: AppRecordsRoute,
+  AppSettingsRoute: AppSettingsRoute,
   AppWorkspaceRoute: AppWorkspaceRoute,
   AppIndexRoute: AppIndexRoute,
   AppProblemsProblemIdRoute: AppProblemsProblemIdRoute,

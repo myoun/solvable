@@ -1,0 +1,116 @@
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  width: 100%;
+  max-width: 680px;
+  margin-inline: auto;
+  padding: var(--space-8) var(--space-6);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heading {
+  font-size: var(--text-lg);
+  font-weight: var(--font-medium);
+}
+
+.subheading {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+}
+
+.panel {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  background: var(--color-bg-sidebar);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+}
+
+.row + .row {
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.rowText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-0-5);
+  min-width: 0;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-strong);
+  font-weight: var(--font-medium);
+}
+
+.description {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+}
+
+/* Always rendered so a message appearing never moves the row's button. */
+.hint,
+.error {
+  min-height: calc(var(--text-sm) * var(--leading-normal));
+  font-size: var(--text-sm);
+}
+
+.hint {
+  color: var(--color-text-muted);
+}
+
+.error {
+  color: var(--color-danger);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  background: var(--color-text-disabled);
+  border-radius: var(--radius-full);
+}
+
+.dot[data-on] {
+  background: var(--color-success);
+}
+
+.badge {
+  padding: 0 var(--space-1-5);
+
+  color: var(--color-text-secondary);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: var(--font-regular);
+}
+
+@media (max-width: 767px) {
+  .content {
+    padding: var(--space-4) var(--space-3);
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "@solvable/extension",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "bun build.ts",
+    "dev": "bun build.ts --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@solvable/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/chrome": "^0.1.0",
+    "linkedom": "^0.18.15",
+    "typescript": "~7.0.2"
+  }
+}

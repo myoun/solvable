@@ -2,7 +2,12 @@ import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ExternalLink, PanelRight } from "lucide-react";
-import type { ProblemDetail, ProblemLink, ProblemSearchPage } from "@solvable/core";
+import type {
+  CapturedStatement,
+  ProblemDetail,
+  ProblemLink,
+  ProblemSearchPage,
+} from "@solvable/core";
 
 import {
   problemQuery,
@@ -11,11 +16,14 @@ import {
   type SearchFailure,
 } from "../../lib/explore";
 import { tierName } from "../../lib/query-syntax";
+import { useProblemStatement, type ProblemStatementState } from "../../lib/statements";
 import { useExplorePrefs } from "../../stores/explore";
 import { Page } from "../layout/Page/Page";
 import { StatusIcon, TagList, TierBadge } from "./ProblemMarks";
 import styles from "./ProblemScreen.module.css";
 import { ReconnectButton } from "./ReconnectButton";
+import { SavedStatement } from "./SavedStatement";
+import { Button } from "../ui/Button/Button";
 
 const FAILURE: Record<SearchFailure, string> = {
   not_found: "solved.ac에 없는 문제입니다.",
@@ -24,10 +32,6 @@ const FAILURE: Record<SearchFailure, string> = {
   rate_limited: "solved.ac 요청 한도에 도달했습니다. 잠시 후 다시 여세요.",
   unavailable: "solved.ac에서 정보를 받지 못했습니다.",
 };
-
-// Judges whose problem pages may be shown inside Solvable. BOJ forbids framing
-// (X-Frame-Options: DENY) and scraping, so it is only ever linked.
-const EMBEDDABLE_JUDGES = new Set(["doj"]);
 
 function BackToExplore() {
   const lastSearch = useExplorePrefs((s) => s.lastSearch);
@@ -103,22 +107,39 @@ export function ProblemScreen({ problemId }: { problemId: number }) {
   const p = problem.data;
   return (
     <Page title={`${p.problemId} ${p.title}`} parent={<BackToExplore />} actions={actions}>
-      <div className={styles.layout}>
-        <header className={styles.heading}>
-          <h2 className={styles.title}>{p.title}</h2>
-          {p.originalTitle && <p className={styles.originalTitle}>{p.originalTitle}</p>}
-        </header>
-        <Properties problem={p} />
-        <Statement links={p.links} title={p.title} />
-      </div>
+      <ProblemContent problem={p} />
     </Page>
   );
 }
 
-function Properties({ problem: p }: { problem: ProblemDetail }) {
+function ProblemContent({ problem: p }: { problem: ProblemDetail }) {
+  const statement = useProblemStatement(p.links);
+  return (
+    <div className={styles.layout}>
+      <header className={styles.heading}>
+        <h2 className={styles.title}>{p.title}</h2>
+        {p.originalTitle && <p className={styles.originalTitle}>{p.originalTitle}</p>}
+      </header>
+      <Properties problem={p} statement={statement.kind === "saved" ? statement.statement : null} />
+      <Statement links={p.links} state={statement} />
+    </div>
+  );
+}
+
+function Properties({
+  problem: p,
+  statement,
+}: {
+  problem: ProblemDetail;
+  statement: CapturedStatement | null;
+}) {
   const kinds = [p.standard && "표준 문제", !p.rated && "레이팅 미반영"].filter(Boolean);
   return (
     <dl className={styles.properties} aria-label="문제 정보">
+      {statement?.limits.time && <Property label="시간 제한">{statement.limits.time}</Property>}
+      {statement?.limits.memory && (
+        <Property label="메모리 제한">{statement.limits.memory}</Property>
+      )}
       <Property label="난이도">
         <span className={styles.tier}>
           <TierBadge level={p.level} boxed />
@@ -182,25 +203,22 @@ function openBeside(link: ProblemLink) {
   window.open(link.url, `solvable-${link.ojId}`, features);
 }
 
-function Statement({ links, title }: { links: ProblemLink[]; title: string }) {
-  const embeddable = links.find((link) => EMBEDDABLE_JUDGES.has(link.ojId));
-  if (embeddable) {
+function Statement({ links, state }: { links: ProblemLink[]; state: ProblemStatementState }) {
+  if (state.kind === "saved") return <SavedStatement statement={state.statement} />;
+  if (state.kind === "pending") {
     return (
-      <section className={styles.statement} aria-label="문제 본문">
-        <div className={styles.statementBar}>
-          <span>{embeddable.name}</span>
-          <a href={embeddable.url} target="_blank" rel="noreferrer">
-            새 탭에서 열기
-            <ExternalLink aria-hidden />
-          </a>
+      <p className={styles.statementStatus} role="status">
+        본문 불러오는 중…
+      </p>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <section className={styles.statementLinked} aria-label="문제 본문">
+        <div className={styles.statementError} role="alert">
+          <span>본문을 불러오지 못했습니다.</span>
+          <Button onClick={state.retry}>다시 시도</Button>
         </div>
-        <iframe
-          className={styles.frame}
-          src={embeddable.url}
-          title={`${title} (${embeddable.name})`}
-          loading="lazy"
-          referrerPolicy="no-referrer"
-        />
       </section>
     );
   }

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import type { Judge, ProblemCapture } from "@solvable/core";
 
 const timestamp = (name: string) =>
   integer(name, { mode: "timestamp_ms" })
@@ -51,3 +52,28 @@ export const solvedacLinks = sqliteTable("solvedac_links", {
   createdAt: timestamp("created_at"),
   updatedAt: timestamp("updated_at"),
 });
+
+export const extensionTokens = sqliteTable("extension_tokens", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  tokenHash: text("token_hash").notNull().unique(),
+  label: text("label").notNull(),
+  createdAt: timestamp("created_at"),
+  lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+});
+
+export const problemStatements = sqliteTable(
+  "problem_statements",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    judge: text("judge").$type<Judge>().notNull(),
+    problemKey: text("problem_key").notNull(),
+    content: text("content", { mode: "json" }).$type<ProblemCapture>().notNull(),
+    capturedAt: timestamp("captured_at"),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.judge, t.problemKey] })],
+);

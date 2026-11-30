@@ -1,2 +1,3 @@
 packages/solvedac/src/schema.gen.ts
 apps/web/src/routeTree.gen.ts
+apps/extension/test/fixtures/*.html

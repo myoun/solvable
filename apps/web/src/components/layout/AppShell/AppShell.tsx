@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 
+import { helloExtension } from "../../../lib/extension";
 import { useExplorePrefs } from "../../../stores/explore";
 import { AccountMenu } from "../AccountMenu/AccountMenu";
 import { NAV_ITEMS } from "../nav";
@@ -9,6 +10,8 @@ import styles from "./AppShell.module.css";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const lastSearch = useExplorePrefs((s) => s.lastSearch);
+  // A pairing the extension asked for before sign-in finishes once the owner is in.
+  useEffect(helloExtension, []);
   const searchFor = (to: string) => (to === "/explore" && lastSearch ? lastSearch : undefined);
 
   return (
