@@ -1,4 +1,4 @@
-import { captureDocument } from "./parsers";
+import { captureDocument } from "@solvable/capture";
 import type { CaptureReply, CaptureRequest } from "./state";
 
 let submitted = "";

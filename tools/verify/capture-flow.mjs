@@ -135,7 +135,7 @@ try {
     );
     const judge = await browser.newPage();
     const fixture = (
-      await readFile(join(root, `apps/extension/test/fixtures/${item.judge}.html`), "utf8")
+      await readFile(join(root, `packages/capture/test/fixtures/${item.judge}.html`), "utf8")
     ).replace(
       "</div></section>",
       '<a href="javascript:window.__captureXss=1">unsafe</a><script>window.__captureXss=1</script></div></section>',
@@ -249,7 +249,7 @@ try {
   });
   const pendingPage = await browser.newPage();
   const pendingFixture = (
-    await readFile(join(root, "apps/extension/test/fixtures/doj.html"), "utf8")
+    await readFile(join(root, "packages/capture/test/fixtures/doj.html"), "utf8")
   ).replace("DOJ 확장 수집 검증용 본문입니다.", "오프라인 수집 보존 검증");
   await pendingPage.setRequestInterception(true);
   pendingPage.on("request", (request) => {

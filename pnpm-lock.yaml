@@ -14,6 +14,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@solvable/capture':
+        specifier: workspace:*
+        version: link:../../packages/capture
       '@solvable/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -45,6 +48,9 @@ importers:
 
   apps/extension:
     dependencies:
+      '@solvable/capture':
+        specifier: workspace:*
+        version: link:../../packages/capture
       '@solvable/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -67,6 +73,9 @@ importers:
       '@base-ui/react':
         specifier: ^1.9.0
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@solvable/capture':
+        specifier: workspace:*
+        version: link:../../packages/capture
       '@solvable/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -137,6 +146,22 @@ importers:
       vite:
         specifier: ^8.4.0
         version: 8.4.0(@types/node@26.6.11)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)
+
+  packages/capture:
+    dependencies:
+      '@solvable/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@types/bun':
+        specifier: ^1.4.5
+        version: 1.4.5
+      linkedom:
+        specifier: ^0.18.15
+        version: 0.18.15
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
 
   packages/core:
     devDependencies:

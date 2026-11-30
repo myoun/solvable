@@ -10,6 +10,7 @@
     "test": "bun test"
   },
   "dependencies": {
+    "@solvable/capture": "workspace:*",
     "@solvable/core": "workspace:*"
   },
   "devDependencies": {

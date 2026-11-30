@@ -1,0 +1,21 @@
+{
+  "name": "@solvable/capture",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@solvable/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "linkedom": "^0.18.15",
+    "typescript": "~7.0.2"
+  }
+}
