@@ -4,12 +4,13 @@ import type { ProblemStatus } from "@solvable/core";
 
 import { tagsQuery } from "../../lib/explore";
 import { tierLabel, tierName } from "../../lib/query-syntax";
+import { statusLabel } from "../../lib/status";
 import styles from "./ProblemMarks.module.css";
 
-const STATUS: Record<NonNullable<ProblemStatus>, { label: string; icon: typeof Check }> = {
-  solved: { label: "해결", icon: Check },
-  partial: { label: "부분 해결", icon: Minus },
-  tried: { label: "시도", icon: X },
+const STATUS_ICON: Record<NonNullable<ProblemStatus>, typeof Check> = {
+  solved: Check,
+  partial: Minus,
+  tried: X,
 };
 
 export function StatusIcon({
@@ -19,7 +20,7 @@ export function StatusIcon({
   status: ProblemStatus;
   withLabel?: boolean;
 }) {
-  const mark = status ? STATUS[status] : null;
+  const mark = status ? { icon: STATUS_ICON[status], label: statusLabel(status)! } : null;
   return (
     <span className={styles.status} data-status={status ?? "none"}>
       {mark && (

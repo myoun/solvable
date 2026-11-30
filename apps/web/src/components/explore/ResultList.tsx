@@ -6,7 +6,8 @@ import type { ProblemSummary } from "@solvable/core";
 import { pageItems } from "../../lib/pages";
 import { tierName } from "../../lib/query-syntax";
 import { useExplorePrefs } from "../../stores/explore";
-import { StatusIcon, TagList, TierBadge } from "../problem/ProblemMarks";
+import { statusLabel } from "../../lib/status";
+import { TagList, TierBadge } from "../problem/ProblemMarks";
 import styles from "./ResultList.module.css";
 
 const compact = new Intl.NumberFormat("ko-KR", { notation: "compact", maximumFractionDigits: 1 });
@@ -25,17 +26,20 @@ function ProblemRow({ problem }: { problem: ProblemSummary }) {
   const showAllTags = useExplorePrefs((s) => s.showTags);
   const [revealed, setRevealed] = useState(false);
   const tagsVisible = showAllTags || revealed;
+  const status = statusLabel(problem.status);
 
   return (
-    <li className={styles.row}>
+    <li className={styles.row} data-status={problem.status ?? undefined}>
       <TierBadge level={problem.level} boxed />
       <div className={styles.main}>
         <Link
           to="/problems/$problemId"
           params={{ problemId: problem.problemId }}
           className={styles.title}
+          title={status ?? undefined}
         >
           {problem.title}
+          {status && <span className={styles.visuallyHidden}>, {status}</span>}
         </Link>
         <p className={styles.meta}>
           <span className={styles.number}>{problem.problemId}</span>
@@ -50,7 +54,6 @@ function ProblemRow({ problem }: { problem: ProblemSummary }) {
         )}
       </div>
       <div className={styles.aside}>
-        <StatusIcon status={problem.status} withLabel />
         {!showAllTags && problem.tags.length > 0 && (
           <button
             type="button"

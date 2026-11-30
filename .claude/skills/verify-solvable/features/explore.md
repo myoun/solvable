@@ -43,7 +43,8 @@ Preconditions:
 
 ## Gotchas
 
-- Results and diagnostics are real solved.ac data through the relay; only solve status is missing.
+- Results and diagnostics are real solved.ac data through the relay; only solve status is missing unless the run was launched with `--fake-status`.
+- **Status bars.** Launch with `--fake-status`. On `explore?q=&sort=id&direction=asc&page=1`, rows 1002 (해결), 1003 (부분 정답) and 1009 (틀림) carry a 3px bar on the left edge in success, warning and danger colors; unsolved rows have none. Each status row's title link has the status as its tooltip and ends its accessible name with `, <상태>`.
 - Only a `--revoked` fixture is deleted by a search; re-run the plain fixture afterwards.
 - The tag list loads on first use. Wait for a completion with `expect-text` before pressing Enter, or Enter may pick a completion that appeared late.
 - Tag, tier, handle, and source completions need the network; the first two then work from cache.
