@@ -90,7 +90,7 @@ describe("settings routes", () => {
   test.each([
     ["not an array", { a: 1 }],
     ["a blank name", [search("a", "   ")]],
-    ["a random sort", [{ ...search("a"), sort: "random" }]],
+    ["an unknown sort", [{ ...search("a"), sort: "shuffle" }]],
     ["an unknown direction", [{ ...search("a"), direction: "up" }]],
     ["duplicate ids", [search("a"), search("a")]],
     ["too many entries", Array.from({ length: 51 }, (_, i) => search(String(i)))],

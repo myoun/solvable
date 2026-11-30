@@ -11,6 +11,7 @@ const SORTS: [ProblemSearch["sort"], string][] = [
   ["level", "레벨"],
   ["solved", "푼 사람 수"],
   ["average_try", "평균 시도"],
+  ["random", "무작위"],
 ];
 
 const DIRECTIONS: [SortDirection, string][] = [

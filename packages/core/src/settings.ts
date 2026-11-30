@@ -1,12 +1,10 @@
-import type { ProblemSort, SortDirection } from "./explore";
-
-const SAVABLE_SORTS = ["id", "level", "solved", "average_try"] as const satisfies ProblemSort[];
+import { PROBLEM_SORTS, type ProblemSort, type SortDirection } from "./explore";
 
 export interface SavedSearch {
   id: string;
   name: string;
   q: string;
-  sort: (typeof SAVABLE_SORTS)[number];
+  sort: ProblemSort;
   direction: SortDirection;
 }
 
@@ -24,7 +22,7 @@ function parseSavedSearch(v: unknown): SavedSearch | null {
     return null;
   }
   if (typeof q !== "string" || q.length > MAX_QUERY_LENGTH) return null;
-  const knownSort = SAVABLE_SORTS.find((s) => s === sort);
+  const knownSort = PROBLEM_SORTS.find((s) => s === sort);
   if (!knownSort) return null;
   if (direction !== "asc" && direction !== "desc") return null;
   return { id, name: name.trim(), q, sort: knownSort, direction };

@@ -11,7 +11,7 @@ import type {
 
 export interface ProblemSearch {
   q: string;
-  sort: Exclude<ProblemSort, "random">;
+  sort: ProblemSort;
   direction: SortDirection;
   page: number;
 }

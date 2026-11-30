@@ -1,15 +1,14 @@
 import { useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import { PROBLEM_SORTS } from "@solvable/core";
 
 import { ExploreScreen } from "../../components/explore/ExploreScreen";
 import type { ProblemSearch } from "../../lib/explore";
 import { useExplorePrefs } from "../../stores/explore";
 
-const SORTS = ["id", "level", "solved", "average_try"] as const;
-
 function parseSearch(raw: Record<string, unknown>): Partial<ProblemSearch> {
   if (typeof raw.q !== "string") return {};
-  const sort = SORTS.find((s) => s === raw.sort) ?? "id";
+  const sort = PROBLEM_SORTS.find((s) => s === raw.sort) ?? "id";
   const direction = raw.direction === "desc" ? "desc" : "asc";
   const page = Number(raw.page);
   return { q: raw.q, sort, direction, page: Number.isSafeInteger(page) && page > 0 ? page : 1 };
