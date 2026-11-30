@@ -193,7 +193,7 @@ describe("tierName", () => {
     [1, "브론즈 5"],
     [15, "골드 1"],
     [30, "루비 1"],
-    [0, "난이도 미정"],
+    [0, "레벨 미정"],
   ])("level %i is %s", (level, name) => {
     expect(tierName(level)).toBe(name);
   });

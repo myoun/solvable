@@ -7,9 +7,9 @@ import { useExplorePrefs } from "../../stores/explore";
 import styles from "./DisplayMenu.module.css";
 
 const SORTS: [ProblemSearch["sort"], string][] = [
-  ["id", "번호"],
-  ["level", "난이도"],
-  ["solved", "푼 사람"],
+  ["id", "ID"],
+  ["level", "레벨"],
+  ["solved", "푼 사람 수"],
   ["average_try", "평균 시도"],
 ];
 
@@ -28,16 +28,16 @@ interface DisplayMenuProps {
 export function DisplayMenu({ sort, direction, onSort }: DisplayMenuProps) {
   const showTags = useExplorePrefs((s) => s.showTags);
   const setShowTags = useExplorePrefs((s) => s.setShowTags);
-  const sortLabel = SORTS.find(([value]) => value === sort)?.[1] ?? "번호";
+  const sortLabel = SORTS.find(([value]) => value === sort)?.[1] ?? "ID";
   const Arrow = direction === "asc" ? ArrowUp : ArrowDown;
 
   return (
     <Menu.Root>
       <Menu.Trigger
         className={styles.trigger}
-        aria-label={`표시: ${sortLabel} ${direction === "asc" ? "오름차순" : "내림차순"}`}
+        aria-label={`정렬: ${sortLabel} ${direction === "asc" ? "오름차순" : "내림차순"}`}
       >
-        {sortLabel} 순
+        정렬: {sortLabel}
         <Arrow aria-hidden />
       </Menu.Trigger>
       <Menu.Portal>

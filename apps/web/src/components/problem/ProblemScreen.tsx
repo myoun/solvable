@@ -140,7 +140,7 @@ function Properties({
       {statement?.limits.memory && (
         <Property label="메모리 제한">{statement.limits.memory}</Property>
       )}
-      <Property label="난이도">
+      <Property label="레벨">
         <span className={styles.tier}>
           <TierBadge level={p.level} boxed />
           {tierName(p.level)}
@@ -151,8 +151,8 @@ function Properties({
           <StatusIcon status={p.status} withLabel />
         </Property>
       )}
-      <Property label="푼 사람">{p.solvedUserCount.toLocaleString()}명</Property>
-      <Property label="난이도 기여">{p.votedUserCount.toLocaleString()}명</Property>
+      <Property label="푼 사람 수">{p.solvedUserCount.toLocaleString()}명</Property>
+      <Property label="레벨 기여">{p.votedUserCount.toLocaleString()}명</Property>
       {p.tags.length > 0 && (
         <Property label="태그">
           <Tags tags={p.tags} />

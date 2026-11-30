@@ -86,7 +86,7 @@ const FILTER_GROUPS: [string, FilterSpec[]][] = [
     "문제",
     [
       { value: "#", detail: "알고리즘 태그", aliases: ["tag:"] },
-      { value: "*", detail: "난이도. *g5..g1, *g", aliases: ["tier:"] },
+      { value: "*", detail: "레벨. *g5..g1, *g", aliases: ["tier:"] },
       { value: "id:", detail: "문제 번호. id:1000..2000" },
       { value: "source:", detail: "출처" },
       { value: "oj:", detail: "온라인 저지. oj:boj" },
@@ -213,7 +213,7 @@ export function tierLabel(level: number): string {
 
 /** solved.ac level 1–30 as "골드 5"; 0 is unrated. */
 export function tierName(level: number): string {
-  if (level < 1 || level > 30) return "난이도 미정";
+  if (level < 1 || level > 30) return "레벨 미정";
   const [, name] = TIER_FAMILIES[Math.floor((level - 1) / 5)]!;
   return `${name} ${5 - ((level - 1) % 5)}`;
 }

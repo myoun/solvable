@@ -25,7 +25,7 @@ const levelOf = (code: string) => TIER_CODES.indexOf(code) + 1;
 const TIER_OPTIONS = TIER_CODES.map((code) => ({ value: code, label: tierName(levelOf(code)) }));
 
 function rangeLabel(range: TierRange | null): string {
-  if (!range) return "난이도";
+  if (!range) return "레벨";
   if (range.from[0] === range.to[0] && range.from.endsWith("5") && range.to.endsWith("1")) {
     return tierName(levelOf(range.from)).split(" ")[0]!;
   }
@@ -103,7 +103,7 @@ function TierFilter({
             <div className={styles.field}>
               <span>최소</span>
               <Select
-                label="최소 난이도"
+                label="최소 레벨"
                 value={draft.from}
                 options={TIER_OPTIONS}
                 onChange={(code) => setDraft({ ...draft, from: code })}
@@ -112,7 +112,7 @@ function TierFilter({
             <div className={styles.field}>
               <span>최대</span>
               <Select
-                label="최대 난이도"
+                label="최대 레벨"
                 value={draft.to}
                 options={TIER_OPTIONS}
                 onChange={(code) => setDraft({ ...draft, to: code })}
@@ -120,7 +120,7 @@ function TierFilter({
             </div>
             {!sameRange(normalize(draft), null) && (
               <button type="button" className={styles.clear} onClick={() => setDraft(ALL)}>
-                전체 난이도
+                전체 레벨
               </button>
             )}
           </Popover.Popup>

@@ -6,8 +6,8 @@
 
 - `explore-guide` lists 20 filters under 문제, 사람, 수치, 속성 headings, scrolling within 320px, plus an operator footnote, wherever the cursor starts a new term. Typing narrows it, long names included (`ti` finds `*`); attribute filters insert `name:true `.
 - `explore-complete` completes `#tag` (key, alias, or Korean name), `*tier`, handles after `@`, `s@`, `t@`, `solved_by:`, `tried_by:`, `source:` values, and language codes after `%` or `lang:`.
-- `explore-filters` shows chips under the query box (난이도, 안 푼 문제, 채점 가능, 레이팅 반영) that read and rewrite top-level terms (`*g5..p1`, `-@me`, `solvable:true`, `rated:true`), leaving the rest of the query as typed. Chips search at once; the 난이도 popover searches once when it closes. Typing those terms lights the chips.
-- `explore-display` is the `<기준> 순 ↑/↓` button at the right: a menu of sort order (번호, 난이도, 푼 사람, 평균 시도), direction, and 모든 태그 표시. Its accessible name is `표시: <기준> <오름차순|내림차순>`.
+- `explore-filters` shows chips under the query box (레벨, 안 푼 문제, 채점 가능, 레이팅 반영) that read and rewrite top-level terms (`*g5..p1`, `-@me`, `solvable:true`, `rated:true`), leaving the rest of the query as typed. Chips search at once; the 레벨 popover searches once when it closes. Typing those terms lights the chips.
+- `explore-display` is the `정렬: <기준> ↑/↓` button at the right: a menu of sort order (ID, 레벨, 푼 사람 수, 평균 시도), direction, and 모든 태그 표시. Its accessible name is `정렬: <기준> <오름차순|내림차순>`.
 - `explore-search` runs the query on Enter and writes `q`, `sort`, `direction`, `page` to the URL.
 - `explore-diagnostics` lists solved.ac's syntax errors and warnings in Korean under the controls.
 - `explore-last` reopens the last search when 탐색 is chosen in the sidebar or tab bar; typing `/explore` opens it empty.
@@ -38,7 +38,7 @@ Preconditions:
 - **Unlinked.** Run `V fixture solvedac-link --revoked --id <run>` first; then a search is rejected. Expect `solved.ac 연결이 끊겼습니다`, then `V db "select count(*) as links from solvedac_links" --id <run>` is `0`. `V browser click --role button --name "다시 연결" --id <run>` lands on `/onboarding`.
 - **Save.** After a search, wait for its result, re-run the fixture, then `V browser click --role button --name "저장" --id <run>`, `V browser fill --label "이름" --value "골드 DP" --id <run>`, `V browser press Enter --id <run>`. `V db "select version, value from user_settings" --id <run>` shows version 1 with the search.
 - **Rename and delete.** `V browser hover --role link --name "골드 DP" --id <run>`, click `골드 DP 메뉴`, choose `이름 바꾸기`, fill the textbox `골드 DP 이름`, press Enter; the version goes up and the name changes. Escape instead leaves it unchanged. `삭제` empties the list.
-- **Filter chips.** On `explore?q=%23dfs`, `V browser click --role button --name "채점 가능" --id <run>` adds `solvable%3Atrue` to the URL. Open `난이도`, click `--role combobox --name "최소 난이도"` then `--role option --name "골드 5"`, and `최대 난이도` then `플래티넘 1` (the URL does not change yet), then `V browser press Escape --id <run>`: the URL gets `*g5..p1`, and `relay.log` shows one more `/api/v4/problems?` request.
+- **Filter chips.** On `explore?q=%23dfs`, `V browser click --role button --name "채점 가능" --id <run>` adds `solvable%3Atrue` to the URL. Open `레벨`, click `--role combobox --name "최소 레벨"` then `--role option --name "골드 5"`, and `최대 레벨` then `플래티넘 1` (the URL does not change yet), then `V browser press Escape --id <run>`: the URL gets `*g5..p1`, and `relay.log` shows one more `/api/v4/problems?` request.
 - **Proof.** Screenshot the filter list, a value completion list, and the unlinked state; add a 375x720 screenshot.
 
 ## Gotchas
