@@ -15,6 +15,8 @@ The user-facing features and how to drive each one live in [features/README.md](
 node tools/verify/cli.mjs launch --id <run>
 ```
 
+For extension connections, add `--extension`. The launcher builds and loads an unpacked extension, grants the isolated Solvable origin, and returns its verified `extensionId`. Follow [Browser extension connection](features/extension.md) for the pairing recipe and manual permission-prompt checks.
+
 - Pick a short, unique `<run>` per task (for example `setup-copy`). Concurrent agents must use different ids.
 - Prints one JSON line: `{"ready":true,"webOrigin":"http://localhost:<port>","evidenceDir":...,"envPlaceholders":[...]}`.
 - Ready means usable, not just listening. Launch waits for API health, then for `GET <webOrigin>/api/session` to answer `401 {"setupRequired":true}` through the Vite proxy (migrations applied, empty database), then for Chrome's DevTools endpoint. It returns in about two seconds.
@@ -54,6 +56,8 @@ Each command reconnects to the same Chrome tab, so state (page, cookies, typed v
 | `fixture solvedac-link [--revoked]`                                                          | Writes a placeholder solved.ac link for the owner so the guard opens the app. Plain fixtures read real public solved.ac data through the run's relay; `--revoked` keeps a token solved.ac rejects, for the unlinked path. The only state the CLI writes directly, because real consent is out of reach. |
 
 Prefer labels and accessible names over CSS selectors. Password inputs have no ARIA role, which is why `fill` and `rect` take `--label`.
+
+Extension runs accept `--target popup` on browser commands to drive the extension's popup HTML in a tab. `browser extension-state --target popup` reads its stored connection without printing the token. Each command activates its selected tab before interacting.
 
 ## Evidence
 

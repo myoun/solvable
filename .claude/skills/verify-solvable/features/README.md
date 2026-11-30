@@ -37,3 +37,5 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Explore](./explore.md) covers problem search: in-box filter guide, completion, Enter-only search, diagnostics, and the revoked-grant path.
 - [Problem](./problem.md) covers the problem page opened from explore: metadata, judge links, hidden tags, back link, and not-found.
 - [App shell](./app-shell.md) covers the sidebar, the mobile tab bar, the Solvable menu (theme, logout), and the four top-level pages.
+- [Browser extension](./extension.md) covers connecting, revoking, reconnecting, and pairing after login.
+- [Captured statements](./capture.md) covers BOJ and DOJ capture, sanitized storage, live rendering, samples, and upload retry.

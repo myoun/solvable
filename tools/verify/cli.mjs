@@ -130,7 +130,7 @@ async function loadState(id) {
   return JSON.parse(await readFile(path, "utf8"));
 }
 
-async function launch({ id }) {
+async function launch({ id, values }) {
   const runDir = join(RUNS, id);
   if (existsSync(runDir)) fail(`run "${id}" already exists; cleanup first or pick another --id`);
   const evidenceDir = join(EVIDENCE, id);
@@ -202,9 +202,20 @@ async function launch({ id }) {
       log: join(runDir, "web.log"),
     },
   );
+  const extensionArgs = [];
+  if (values.extension) {
+    state.extensionDir = join(runDir, "extension");
+    execFileSync("bun", ["build.ts", "--out", state.extensionDir], {
+      cwd: join(ROOT, "apps/extension"),
+      env: { ...process.env, SOLVABLE_EXTENSION_GRANT: webOrigin },
+      stdio: "ignore",
+    });
+    extensionArgs.push("--enable-unsafe-extension-debugging");
+  }
   state.pids.chrome = startProcess(
     chrome,
     [
+      ...extensionArgs,
       "--headless=new",
       "--window-size=1280,800",
       `--remote-debugging-port=${cdpPort}`,
@@ -233,13 +244,29 @@ async function launch({ id }) {
       timeoutMs: 15_000,
       what: "Chrome DevTools endpoint",
     });
+    if (state.extensionDir) {
+      const browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${cdpPort}` });
+      try {
+        state.extensionId = await loadExtension(browser, state.extensionDir);
+      } finally {
+        await browser.disconnect();
+      }
+      await writeFile(join(runDir, "state.json"), JSON.stringify(state, null, 2));
+    }
   } catch (e) {
     console.error(`launch failed: ${e.message}. Logs are in ${runDir}. Run cleanup --id ${id}.`);
     process.exit(1);
   }
 
   console.log(
-    JSON.stringify({ ready: true, id, webOrigin, evidenceDir, envPlaceholders: placeholders }),
+    JSON.stringify({
+      ready: true,
+      id,
+      webOrigin,
+      evidenceDir,
+      envPlaceholders: placeholders,
+      ...(state.extensionId && { extensionId: state.extensionId }),
+    }),
   );
 }
 
@@ -313,17 +340,64 @@ async function sizeWindow(page, { width, height }) {
   if (fw !== width || fh !== height) await page.setViewport({ width, height });
 }
 
-async function withPage(state, fn) {
+async function loadExtension(browser, path) {
+  const session = await browser.target().createCDPSession();
+  let id;
+  try {
+    ({ id } = await session.send("Extensions.loadUnpacked", { path }));
+  } finally {
+    await session.detach();
+  }
+  const page = await browser.newPage();
+  try {
+    await page.goto(popupUrl(id));
+    const actual = await page.evaluate(() => ({
+      id: chrome.runtime.id,
+      manifest: chrome.runtime.getManifest(),
+    }));
+    const expected = JSON.parse(await readFile(join(path, "manifest.json"), "utf8"));
+    if (
+      actual.id !== id ||
+      actual.manifest.name !== expected.name ||
+      actual.manifest.background?.service_worker !== expected.background.service_worker ||
+      actual.manifest.action?.default_popup !== expected.action.default_popup
+    ) {
+      throw new Error("loaded extension does not match Solvable's manifest");
+    }
+    return id;
+  } finally {
+    await page.close();
+  }
+}
+
+const popupUrl = (id) => `chrome-extension://${id}/popup.html`;
+
+async function withPage(state, fn, target = "app") {
   const browser = await puppeteer.connect({
     browserURL: `http://127.0.0.1:${state.cdpPort}`,
     defaultViewport: null,
   });
   try {
     const pages = await browser.pages();
-    const page =
+    let page;
+    if (target === "popup") {
+      if (!state.extensionDir) fail("this run has no extension; launch with --extension");
+      const url = popupUrl(state.extensionId);
+      page = pages.find((p) => p.url().startsWith(url));
+      if (!page) {
+        // A tab stands in for the toolbar popup, which headless Chrome cannot open.
+        page = await browser.newPage();
+        await page.goto(url, { waitUntil: "networkidle0" });
+      }
+      await page.bringToFront();
+      await page.setViewport({ width: 320, height: 400 });
+      return await fn(page);
+    }
+    page =
       pages.find((p) => p.url().startsWith(state.webOrigin)) ??
-      pages[0] ??
+      pages.find((p) => !p.url().startsWith("chrome-extension://")) ??
       (await browser.newPage());
+    await page.bringToFront();
     await sizeWindow(page, state.viewport);
     return await fn(page);
   } finally {
@@ -447,6 +521,15 @@ const BROWSER_ACTIONS = {
     await page.screenshot({ path });
     return { path };
   },
+  async "extension-state"(page, state) {
+    if (!state.extensionDir) fail("this run has no extension; launch with --extension");
+    const stored = await page.evaluate(() =>
+      typeof chrome !== "undefined" && chrome.storage ? chrome.storage.local.get(null) : null,
+    );
+    if (!stored) fail("run extension-state with --target popup");
+    const { token, ...rest } = stored;
+    return { ...rest, hasToken: typeof token === "string", tokenLength: token?.length ?? 0 };
+  },
   async aria(page, state, [name]) {
     const path = join(state.evidenceDir, `${name}.aria.json`);
     await writeFile(path, JSON.stringify(await page.accessibility.snapshot(), null, 2));
@@ -461,7 +544,11 @@ async function browserCommand({ id, positionals, values }) {
     fail(`unknown browser action "${action}"; one of ${Object.keys(BROWSER_ACTIONS).join(", ")}`);
   const state = await loadState(id);
   try {
-    console.log(JSON.stringify(await withPage(state, (page) => run(page, state, args, values))));
+    console.log(
+      JSON.stringify(
+        await withPage(state, (page) => run(page, state, args, values), values.target ?? "app"),
+      ),
+    );
   } catch (e) {
     fail(`browser ${action}: ${e.message.split("\n")[0]}`);
   }
@@ -581,6 +668,8 @@ const { positionals, values } = parseArgs({
     height: { type: "string" },
     timeout: { type: "string" },
     revoked: { type: "boolean" },
+    extension: { type: "boolean" },
+    target: { type: "string" },
   },
 });
 

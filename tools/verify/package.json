@@ -6,6 +6,10 @@
   "bin": {
     "solvable-verify": "./cli.mjs"
   },
+  "scripts": {
+    "test": "node --test *.test.mjs",
+    "capture": "node capture-flow.mjs"
+  },
   "devDependencies": {
     "puppeteer-core": "25.19.0"
   }
