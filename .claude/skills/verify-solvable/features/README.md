@@ -39,3 +39,4 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [App shell](./app-shell.md) covers the sidebar, the mobile tab bar, the Solvable menu (theme, logout), and the four top-level pages.
 - [Browser extension](./extension.md) covers connecting, revoking, reconnecting, and pairing after login.
 - [Captured statements](./capture.md) covers BOJ and DOJ capture, sanitized storage, live rendering, samples, and upload retry.
+- [Bookmarklet capture](./bookmarklet.md) covers installing the bookmark from Settings, the judge-page handshake, session saving, and the signed-out return path.

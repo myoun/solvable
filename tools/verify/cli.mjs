@@ -226,6 +226,9 @@ async function launch({ id, values }) {
       `--user-data-dir=${join(runDir, "chrome-profile")}`,
       "--no-first-run",
       "--no-default-browser-check",
+      // Recipes serve fixtures at public judge origins while Solvable runs on loopback;
+      // production Solvable is public, so the local-network check does not apply there.
+      "--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests",
       "about:blank",
     ],
     { cwd: runDir, env: {}, log: join(runDir, "chrome.log") },
