@@ -17,6 +17,8 @@ import { Page } from "../layout/Page/Page";
 import { ProblemStatement } from "../problem/ProblemStatement";
 import { Button } from "../ui/Button/Button";
 import { CodeEditor } from "./CodeEditor";
+import { RunPanel } from "./RunPanel";
+import { useRunOnce } from "./useRunOnce";
 import { SessionSync } from "./SessionSync";
 import { TestsPanel } from "./TestsPanel";
 import { useProblem } from "./useProblem";
@@ -38,11 +40,13 @@ function CodePanel({ problemId }: { problemId: number }) {
   const code = useWorkspace((s) => s.drafts[problemId]?.draft.code ?? "");
   const revision = useWorkspace((s) => s.revisions[problemId] ?? 0);
   const edit = useWorkspace((s) => s.edit);
+  const run = useRunOnce(problemId);
   return (
     <CodeEditor
       key={`${problemId}:${revision}`}
       value={code}
       onChange={(next) => edit(problemId, { code: next })}
+      onRun={run}
       label="코드"
     />
   );
@@ -67,6 +71,7 @@ const PANELS: { id: string; title: string; component: PanelBody }[] = [
   { id: "problem", title: "문제", component: ProblemPanel },
   { id: "code", title: "코드", component: CodePanel },
   { id: "tests", title: "테스트", component: TestsPanel },
+  { id: "run", title: "실행", component: RunPanel },
   { id: "memo", title: "메모", component: MemoPanel },
 ];
 
@@ -95,6 +100,13 @@ function defaultLayout(api: DockviewApi) {
     position: { referencePanel: "code", direction: "below" },
   });
   api.addPanel({
+    id: "run",
+    component: "run",
+    title: "실행",
+    position: { referencePanel: "tests", direction: "within" },
+    inactive: true,
+  });
+  api.addPanel({
     id: "memo",
     component: "memo",
     title: "메모",
@@ -113,9 +125,16 @@ function onReady({ api }: DockviewReadyEvent) {
   }
   // A closed panel has no way back yet, so bring back any that are missing.
   for (const panel of PANELS) {
-    if (!api.getPanel(panel.id)) {
-      api.addPanel({ id: panel.id, component: panel.id, title: panel.title });
-    }
+    if (api.getPanel(panel.id)) continue;
+    // Panels added after a layout was saved join the tests group.
+    const beside = api.getPanel("tests") ? "tests" : undefined;
+    api.addPanel({
+      id: panel.id,
+      component: panel.id,
+      title: panel.title,
+      ...(beside && { position: { referencePanel: beside, direction: "within" as const } }),
+      inactive: true,
+    });
   }
   const save = () => localStorage.setItem(LAYOUT_KEY, JSON.stringify(api.toJSON()));
   save();

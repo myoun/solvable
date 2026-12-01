@@ -15,6 +15,9 @@ interface WorkspaceStore {
    * conflict resolved), so editors that own their text remount with the new one.
    */
   revisions: Record<number, number>;
+  /** Input typed for single runs; kept on this device only. */
+  stdin: Record<number, string>;
+  setStdin: (problemId: number, stdin: string) => void;
   openProblem: (problemId: number) => void;
   closeProblem: (problemId: number) => void;
   replaceDraft: (problemId: number, local: LocalDraft) => void;
@@ -29,6 +32,8 @@ export const useWorkspace = create<WorkspaceStore>()(
       active: null,
       drafts: {},
       revisions: {},
+      stdin: {},
+      setStdin: (problemId, stdin) => set((s) => ({ stdin: { ...s.stdin, [problemId]: stdin } })),
       openProblem: (problemId) =>
         set((s) => ({
           open: s.open.includes(problemId) ? s.open : [...s.open, problemId],
@@ -80,7 +85,7 @@ export const useWorkspace = create<WorkspaceStore>()(
     }),
     {
       name: "solvable:workspace",
-      partialize: ({ open, active, drafts }) => ({ open, active, drafts }),
+      partialize: ({ open, active, drafts, stdin }) => ({ open, active, drafts, stdin }),
     },
   ),
 );

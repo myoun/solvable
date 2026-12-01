@@ -410,3 +410,72 @@
   flex: 1;
   min-height: 0;
 }
+
+/* Single run */
+
+.run {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  padding: var(--space-3);
+  overflow: auto;
+}
+
+.stdin {
+  min-height: 96px;
+}
+
+.shortcut {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Phones have no keyboard shortcut to offer. */
+@media (max-width: 767px) {
+  .shortcut {
+    display: none;
+  }
+}
+
+.runResult {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.runMeta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.runMeta[data-status="error"] {
+  color: var(--color-danger);
+}
+
+.runMeta[data-status="timeout"] {
+  color: var(--color-warning);
+}
+
+.runError {
+  color: var(--color-danger);
+  font-size: var(--text-sm);
+}
+
+.runOutput.stderr {
+  color: var(--color-danger);
+}
+
+.runOutput {
+  margin: 0;
+  padding: var(--space-2);
+  overflow-x: auto;
+
+  color: var(--color-text-primary);
+  background: var(--color-bg-sunken);
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  white-space: pre-wrap;
+}

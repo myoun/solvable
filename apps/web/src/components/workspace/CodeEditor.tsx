@@ -63,14 +63,18 @@ interface CodeEditorProps {
   onChange: (value: string) => void;
   /** Accessible name of the editing area. */
   label: string;
+  /** Called on Ctrl/Cmd+Enter. */
+  onRun?: () => void;
 }
 
 /** A Python CodeMirror editor. The initial value is read once; later edits flow out only. */
-export function CodeEditor({ value, onChange, label }: CodeEditorProps) {
+export function CodeEditor({ value, onChange, label, onRun }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const changed = useRef(onChange);
+  const run = useRef(onRun);
   useLayoutEffect(() => {
     changed.current = onChange;
+    run.current = onRun;
   });
 
   useEffect(() => {
@@ -88,7 +92,18 @@ export function CodeEditor({ value, onChange, label }: CodeEditorProps) {
           bracketMatching(),
           python(),
           syntaxHighlighting(highlight),
-          keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
+          keymap.of([
+            {
+              key: "Mod-Enter",
+              run: () => {
+                run.current?.();
+                return run.current !== undefined;
+              },
+            },
+            indentWithTab,
+            ...defaultKeymap,
+            ...historyKeymap,
+          ]),
           EditorView.contentAttributes.of({ "aria-label": label }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) changed.current(update.state.doc.toString());

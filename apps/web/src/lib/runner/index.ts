@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import { sameOutput } from "./compare";
-import { PythonRunner, type RunnerInfo } from "./runner";
+import { PythonRunner, type RunnerInfo, type RunResult } from "./runner";
 
 export { sameOutput } from "./compare";
 
@@ -25,12 +25,18 @@ type RunnerState =
   | { kind: "ready"; info: RunnerInfo; restartMs: number | null }
   | { kind: "failed"; message: string };
 
+/** The outcome of running the code once on input the owner typed. */
+export type ConsoleResult = RunResult;
+
 interface RunState {
   runner: RunnerState;
   /** The problem whose tests are running, if any. */
   running: number | null;
   /** Last results per problem, by test id. */
   results: Record<number, Record<string, TestResult>>;
+  /** Last single run per problem. */
+  consoles: Record<number, ConsoleResult>;
+  runOnce: (problemId: number, code: string, stdin: string, timeLimitMs?: number) => Promise<void>;
   warmUp: () => void;
   runAll: (
     problemId: number,
@@ -44,6 +50,7 @@ export const useRunner = create<RunState>()((set, get) => ({
   runner: { kind: "idle" },
   running: null,
   results: {},
+  consoles: {},
   warmUp: () => {
     if (get().runner.kind !== "idle") return;
     set({ runner: { kind: "loading" } });
@@ -53,6 +60,18 @@ export const useRunner = create<RunState>()((set, get) => ({
       .catch((e: unknown) =>
         set({ runner: { kind: "failed", message: e instanceof Error ? e.message : String(e) } }),
       );
+  },
+  runOnce: async (problemId, code, stdin, timeLimitMs = TIME_LIMIT_MS) => {
+    if (get().running !== null) return;
+    set({ running: problemId });
+    get().warmUp();
+    const result = await runner.run(code, stdin, timeLimitMs);
+    set((s) => ({ consoles: { ...s.consoles, [problemId]: result } }));
+    await runner
+      .start()
+      .then((info) => set({ runner: { kind: "ready", info, restartMs: runner.lastRestartMs } }))
+      .catch(() => undefined);
+    set({ running: null });
   },
   runAll: async (problemId, code, tests, timeLimitMs = TIME_LIMIT_MS) => {
     if (get().running !== null) return;
